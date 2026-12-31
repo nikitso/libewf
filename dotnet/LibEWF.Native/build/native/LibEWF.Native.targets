@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!-- C++ projects: header files, the import library, and libewf.dll in the output folder -->
+  <PropertyGroup>
+    <LibEwfPlatform>x64</LibEwfPlatform>
+    <LibEwfPlatform Condition="'$(Platform)' == 'Win32' Or '$(Platform)' == 'x86'">x86</LibEwfPlatform>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(MSBuildThisFileDirectory)lib\$(LibEwfPlatform);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>libewf.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <CopyFileToFolders Include="$(MSBuildThisFileDirectory)..\..\tools\win-$(LibEwfPlatform)\libewf.dll">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+    </CopyFileToFolders>
+  </ItemGroup>
+
+</Project>

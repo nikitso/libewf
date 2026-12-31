@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- .NET projects: libewf.dll is copied next to the assemblies. AnyCPU projects get the x64 file. -->
+  <PropertyGroup>
+    <LibEwfRuntime>win-x64</LibEwfRuntime>
+    <LibEwfRuntime Condition="'$(Platform)' == 'x86' Or '$(PlatformTarget)' == 'x86'">win-x86</LibEwfRuntime>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\tools\$(LibEwfRuntime)\libewf.dll"
+          Link="libewf.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Visible="False" />
+  </ItemGroup>
+
+</Project>
