@@ -34,6 +34,7 @@
 #include "libewf_libcnotify.h"
 #include "libewf_segment_file.h"
 #include "libewf_support.h"
+#include "libewf_unused.h"
 
 #if !defined( HAVE_LOCAL_LIBEWF )
 
@@ -134,7 +135,7 @@ int libewf_set_codepage(
 /* Sets the functions used to access files, instead of the functions of the operating system
  * Either all functions must be set, or all must be NULL to use the operating system again
  * Call it before any file is opened, this function is not multi-thread safe
- * Returns 1 if successful or -1 on error
+ * Returns 1 if successful or -1 on error, also when libewf uses a shared libbfio
  */
 int libewf_set_io_backend(
      libewf_io_file_exists_t file_exists,
@@ -147,6 +148,7 @@ int libewf_set_io_backend(
      libewf_io_file_write_t file_write,
      libewf_io_file_get_size_t file_get_size )
 {
+#if defined( HAVE_LOCAL_LIBBFIO )
 	libbfio_io_backend_t backend;
 
 	backend.file_exists             = file_exists;
@@ -162,6 +164,22 @@ int libewf_set_io_backend(
 	return( libbfio_io_backend_set(
 	         &backend,
 	         NULL ) );
+
+#else
+	LIBEWF_UNREFERENCED_PARAMETER( file_exists )
+	LIBEWF_UNREFERENCED_PARAMETER( file_exists_wide )
+	LIBEWF_UNREFERENCED_PARAMETER( file_create_handle )
+	LIBEWF_UNREFERENCED_PARAMETER( file_create_handle_wide )
+	LIBEWF_UNREFERENCED_PARAMETER( file_close_handle )
+	LIBEWF_UNREFERENCED_PARAMETER( file_read )
+	LIBEWF_UNREFERENCED_PARAMETER( file_seek )
+	LIBEWF_UNREFERENCED_PARAMETER( file_write )
+	LIBEWF_UNREFERENCED_PARAMETER( file_get_size )
+
+	/* Only libbfio of this repository supports it, not a shared libbfio
+	 */
+	return( -1 );
+#endif
 }
 
 /* Determines if a file contains an EWF file signature
