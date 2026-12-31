@@ -37,7 +37,7 @@ using (EwfHandle handle = new EwfHandle())
 ### LibEWF.Native
 
 - **.NET projects:** the build copies `libewf.dll` into the output folder, the x86 one when `Platform` or `PlatformTarget` is `x86`, the x64 one otherwise.
-- **C++ projects:** the package adds the header files and `libewf.lib`, and copies the DLL. The package has only the release build, also for debug configurations: do not free memory of libewf with another runtime.
+- **C++ projects:** the package adds the header files and `libewf.lib`, and copies the DLL. Include `<windows.h>` before `<libewf.h>`, otherwise the functions for wide-character paths (`_wide`) are not declared. The package has only the release build, also for debug configurations: do not free memory of libewf with another runtime.
 - zlib and bzip2 are linked into `libewf.dll`. It needs the Visual C++ runtime.
 
 ## Other systems
