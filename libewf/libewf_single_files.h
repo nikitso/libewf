@@ -172,6 +172,11 @@ int libewf_single_files_get_permission_group_by_index(
      libewf_permission_group_t **permission_group,
      libcerror_error_t **error );
 
+int libewf_single_files_get_number_of_sources(
+     libewf_single_files_t *single_files,
+     int *number_of_sources,
+     libcerror_error_t **error );
+
 int libewf_single_files_get_source_by_index(
      libewf_single_files_t *single_files,
      int source_index,

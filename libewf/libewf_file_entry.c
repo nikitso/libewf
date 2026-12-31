@@ -55,6 +55,7 @@ int libewf_file_entry_initialize(
 	libewf_internal_file_entry_t *internal_file_entry = NULL;
 	static char *function                             = "libewf_file_entry_initialize";
 	int number_of_permission_groups                   = 0;
+	int number_of_sources                             = 0;
 	int permission_group_index                        = 0;
 	int source_identifier                             = 0;
 
@@ -202,21 +203,40 @@ int libewf_file_entry_initialize(
 	}
 	if( source_identifier >= 1 )
 	{
-		if( libewf_single_files_get_source_by_index(
+		if( libewf_single_files_get_number_of_sources(
 		     single_files,
-		     source_identifier,
-		     &( internal_file_entry->lef_source ),
+		     &number_of_sources,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve source: %d.",
-			 function,
-			 source_identifier );
+			 "%s: unable to retrieve number of sources.",
+			 function );
 
 			goto on_error;
+		}
+		/* The image can have no srce category
+		 */
+		if( source_identifier < number_of_sources )
+		{
+			if( libewf_single_files_get_source_by_index(
+			     single_files,
+			     source_identifier,
+			     &( internal_file_entry->lef_source ),
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve source: %d.",
+				 function,
+				 source_identifier );
+
+				goto on_error;
+			}
 		}
 	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )

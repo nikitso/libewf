@@ -929,6 +929,10 @@ int libewf_single_files_parse_format(
 				{
 					*format = LIBEWF_FORMAT_LOGICAL_ENCASE7;
 				}
+				else if( value_index == 3 )
+				{
+					*format = LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1;
+				}
 			}
 		}
 	}
@@ -3047,6 +3051,7 @@ int libewf_single_files_read_data_stream(
 	int has_category_rec              = 0;
 	int has_category_srce             = 0;
 	int has_category_sub              = 0;
+	int number_of_categories          = 0;
 
 	if( single_files == NULL )
 	{
@@ -3091,7 +3096,8 @@ int libewf_single_files_read_data_stream(
 		goto on_error;
 	}
 	if( ( line_string_size != 2 )
-	 || ( line_string[ 0 ] != (uint8_t) '5' ) )
+	 || ( line_string[ 0 ] < (uint8_t) '1' )
+	 || ( line_string[ 0 ] > (uint8_t) '5' ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -3102,6 +3108,10 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
+	/* Cellebrite writes fewer than 5 categories, only the entry category is required
+	 */
+	number_of_categories = (int) ( line_string[ 0 ] - (uint8_t) '0' );
+
 	do
 	{
 		if( libewf_line_reader_read_utf8_string(
@@ -3170,11 +3180,11 @@ int libewf_single_files_read_data_stream(
 			}
 		}
 		if( ( category == LIBEWF_SINGLE_FILES_CATEGORY_UNDEFINED )
-		 && ( has_category_entry != 0 )
-		 && ( has_category_perm != 0 )
-		 && ( has_category_rec != 0 )
-		 && ( has_category_srce != 0 )
-		 && ( has_category_sub != 0 ) )
+		 && ( ( has_category_entry
+		      + has_category_perm
+		      + has_category_rec
+		      + has_category_srce
+		      + has_category_sub ) >= number_of_categories ) )
 		{
 /* TODO debug print trailing data */
 			break;
@@ -3403,7 +3413,8 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
-	if( has_category_perm == 0 )
+	if( ( has_category_perm == 0 )
+	 && ( number_of_categories == 5 ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -3414,7 +3425,8 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
-	if( has_category_rec == 0 )
+	if( ( has_category_rec == 0 )
+	 && ( number_of_categories == 5 ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -3425,7 +3437,8 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
-	if( has_category_srce == 0 )
+	if( ( has_category_srce == 0 )
+	 && ( number_of_categories == 5 ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -3436,7 +3449,8 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
-	if( has_category_sub == 0 )
+	if( ( has_category_sub == 0 )
+	 && ( number_of_categories == 5 ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -3446,6 +3460,12 @@ int libewf_single_files_read_data_stream(
 		 function );
 
 		goto on_error;
+	}
+	if( has_category_rec == 0 )
+	{
+		/* The size of the media is unknown, use the maximum so that no data is considered out of bounds
+		 */
+		*media_size = (size64_t) INT64_MAX;
 	}
 	if( libewf_line_reader_free(
 	     &line_reader,
@@ -3582,6 +3602,44 @@ int libewf_single_files_get_permission_group_by_index(
 		 "%s: unable to retrieve entry: %d from permission groups array.",
 		 function,
 		 permission_group_index );
+
+		return( -1 );
+	}
+	return( 1 );
+}
+
+/* Retrieves the number of sources
+ * Returns 1 if successful or -1 on error
+ */
+int libewf_single_files_get_number_of_sources(
+     libewf_single_files_t *single_files,
+     int *number_of_sources,
+     libcerror_error_t **error )
+{
+	static char *function = "libewf_single_files_get_number_of_sources";
+
+	if( single_files == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid single files.",
+		 function );
+
+		return( -1 );
+	}
+	if( libcdata_array_get_number_of_entries(
+	     single_files->sources,
+	     number_of_sources,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "%s: unable to retrieve number of entries of sources array.",
+		 function );
 
 		return( -1 );
 	}
