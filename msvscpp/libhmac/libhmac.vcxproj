@@ -64,12 +64,12 @@
     <_ProjectFileVersion>16.0.30623.7</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VSDebug|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
@@ -148,10 +148,15 @@
   <ItemGroup>
     <ClCompile Include="..\..\libhmac\libhmac_error.c" />
     <ClCompile Include="..\..\libhmac\libhmac_md5.c" />
+    <ClCompile Include="..\..\libhmac\libhmac_md5_context.c" />
     <ClCompile Include="..\..\libhmac\libhmac_sha1.c" />
+    <ClCompile Include="..\..\libhmac\libhmac_sha1_context.c" />
     <ClCompile Include="..\..\libhmac\libhmac_sha224.c" />
+    <ClCompile Include="..\..\libhmac\libhmac_sha224_context.c" />
     <ClCompile Include="..\..\libhmac\libhmac_sha256.c" />
+    <ClCompile Include="..\..\libhmac\libhmac_sha256_context.c" />
     <ClCompile Include="..\..\libhmac\libhmac_sha512.c" />
+    <ClCompile Include="..\..\libhmac\libhmac_sha512_context.c" />
     <ClCompile Include="..\..\libhmac\libhmac_support.c" />
   </ItemGroup>
   <ItemGroup>
@@ -161,10 +166,15 @@
     <ClInclude Include="..\..\libhmac\libhmac_extern.h" />
     <ClInclude Include="..\..\libhmac\libhmac_libcerror.h" />
     <ClInclude Include="..\..\libhmac\libhmac_md5.h" />
+    <ClInclude Include="..\..\libhmac\libhmac_md5_context.h" />
     <ClInclude Include="..\..\libhmac\libhmac_sha1.h" />
+    <ClInclude Include="..\..\libhmac\libhmac_sha1_context.h" />
     <ClInclude Include="..\..\libhmac\libhmac_sha224.h" />
+    <ClInclude Include="..\..\libhmac\libhmac_sha224_context.h" />
     <ClInclude Include="..\..\libhmac\libhmac_sha256.h" />
+    <ClInclude Include="..\..\libhmac\libhmac_sha256_context.h" />
     <ClInclude Include="..\..\libhmac\libhmac_sha512.h" />
+    <ClInclude Include="..\..\libhmac\libhmac_sha512_context.h" />
     <ClInclude Include="..\..\libhmac\libhmac_support.h" />
     <ClInclude Include="..\..\libhmac\libhmac_types.h" />
     <ClInclude Include="..\..\libhmac\libhmac_unused.h" />

@@ -64,12 +64,12 @@
     <_ProjectFileVersion>16.0.30623.7</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VSDebug|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
@@ -158,8 +158,6 @@
     <ClCompile Include="..\..\libfdata\libfdata_segments_array.c" />
     <ClCompile Include="..\..\libfdata\libfdata_stream.c" />
     <ClCompile Include="..\..\libfdata\libfdata_support.c" />
-    <ClCompile Include="..\..\libfdata\libfdata_tree.c" />
-    <ClCompile Include="..\..\libfdata\libfdata_tree_node.c" />
     <ClCompile Include="..\..\libfdata\libfdata_vector.c" />
   </ItemGroup>
   <ItemGroup>
@@ -181,8 +179,6 @@
     <ClInclude Include="..\..\libfdata\libfdata_segments_array.h" />
     <ClInclude Include="..\..\libfdata\libfdata_stream.h" />
     <ClInclude Include="..\..\libfdata\libfdata_support.h" />
-    <ClInclude Include="..\..\libfdata\libfdata_tree.h" />
-    <ClInclude Include="..\..\libfdata\libfdata_tree_node.h" />
     <ClInclude Include="..\..\libfdata\libfdata_types.h" />
     <ClInclude Include="..\..\libfdata\libfdata_unused.h" />
     <ClInclude Include="..\..\libfdata\libfdata_vector.h" />

@@ -64,12 +64,12 @@
     <_ProjectFileVersion>16.0.30623.7</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VSDebug|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
@@ -153,6 +153,7 @@
     <ClCompile Include="..\..\libbfio\libbfio_file_range.c" />
     <ClCompile Include="..\..\libbfio\libbfio_file_range_io_handle.c" />
     <ClCompile Include="..\..\libbfio\libbfio_handle.c" />
+    <ClCompile Include="..\..\libbfio\libbfio_io_backend.c" />
     <ClCompile Include="..\..\libbfio\libbfio_memory_range.c" />
     <ClCompile Include="..\..\libbfio\libbfio_memory_range_io_handle.c" />
     <ClCompile Include="..\..\libbfio\libbfio_pool.c" />
@@ -170,6 +171,7 @@
     <ClInclude Include="..\..\libbfio\libbfio_file_range.h" />
     <ClInclude Include="..\..\libbfio\libbfio_file_range_io_handle.h" />
     <ClInclude Include="..\..\libbfio\libbfio_handle.h" />
+    <ClInclude Include="..\..\libbfio\libbfio_io_backend.h" />
     <ClInclude Include="..\..\libbfio\libbfio_libcdata.h" />
     <ClInclude Include="..\..\libbfio\libbfio_libcerror.h" />
     <ClInclude Include="..\..\libbfio\libbfio_libcfile.h" />
