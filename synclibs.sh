@@ -7,7 +7,8 @@ EXIT_SUCCESS=0
 EXIT_FAILURE=1
 
 GIT_URL_PREFIX="https://github.com/libyal"
-LOCAL_LIBS="libbfio libcaes libcdata libcdatetime libcerror libcfile libclocale libcnotify libcpath libcsplit libcthreads libfcache libfdata libfdatetime libfguid libfvalue libhmac libodraw libsmdev libsmraw libuna"
+# libbfio is not in the list: this fork adds the IO callbacks to it (libbfio_io_backend.c)
+LOCAL_LIBS="libcaes libcdata libcdatetime libcerror libcfile libclocale libcnotify libcpath libcsplit libcthreads libfcache libfdata libfdatetime libfguid libfvalue libhmac libodraw libsmdev libsmraw libuna"
 
 OLDIFS=$IFS
 IFS=" "
