@@ -49,7 +49,8 @@ The wrapper has the code for Linux and macOS (UTF-8 paths), but it has not been 
 The fork is based on the release 20260924. Changes:
 
 - **IO callbacks:** `libewf_set_io_backend` makes libewf access files through functions of the application (`libbfio/libbfio_io_backend.c`). Without this call libewf uses the operating system, as upstream does. The callbacks are shared by the whole process.
-- **Logical images with fewer than five categories** can be opened, Cellebrite makes such images (`libewf_single_files_read_data_stream`). Entries may also refer to a source that is not in the image.
+- **Logical images with missing categories** can be opened, only the `entry` category is required (`libewf_single_files_read_data_stream`). Cellebrite makes such images. Entries may also refer to a source that is not in the image.
+- **Ex01 images with bzip2 compression** can be read (`libewf_decompress_bzip2_blocks`). EnCase stores the bzip2 blocks without the stream header and the end of stream marker, which the bzip2 library needs.
 - **`LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1`:** `libewf_handle_get_format` returns it for `.L01` images of Tableau TX1.
 - **Repository:** the libraries that upstream downloads with `synclibs.ps1` (`libbfio`, `libcfile`, ...) and the generated header files are in the repository, and there are Visual Studio projects (`*.vcxproj`).
 

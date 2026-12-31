@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -2708,6 +2709,220 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libewf_single_files_read_data_stream function with a category removed or data added
+ * Returns 1 if successful or 0 if not
+ */
+int ewf_test_single_files_read_data_stream_categories(
+     size_t category_offset,
+     size_t category_end_offset,
+     const uint8_t *trailing_data,
+     size_t trailing_data_size,
+     int expected_result,
+     size64_t expected_media_size )
+{
+	uint8_t data[ 5764 ];
+
+	libcerror_error_t *error            = NULL;
+	libewf_single_files_t *single_files = NULL;
+	libfdata_stream_t *data_stream      = NULL;
+	size64_t media_size                 = 0;
+	size_t data_size                    = 0;
+	uint8_t format                      = 0;
+	int result                          = 0;
+
+	/* Initialize test
+	 */
+	if( memory_copy(
+	     data,
+	     ewf_test_single_files_data1,
+	     category_offset ) == NULL )
+	{
+		goto on_error;
+	}
+	data_size = category_offset;
+
+	if( category_end_offset < 5700 )
+	{
+		if( memory_copy(
+		     &( data[ data_size ] ),
+		     &( ewf_test_single_files_data1[ category_end_offset ] ),
+		     5700 - category_end_offset ) == NULL )
+		{
+			goto on_error;
+		}
+		data_size += 5700 - category_end_offset;
+	}
+	if( trailing_data != NULL )
+	{
+		if( memory_copy(
+		     &( data[ data_size ] ),
+		     trailing_data,
+		     trailing_data_size ) == NULL )
+		{
+			goto on_error;
+		}
+		data_size += trailing_data_size;
+	}
+	result = libewf_single_files_initialize(
+	          &single_files,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libewf_data_stream_initialize_from_buffer(
+	          &data_stream,
+	          data,
+	          data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libewf_single_files_read_data_stream(
+	          single_files,
+	          data_stream,
+	          NULL,
+	          &media_size,
+	          &format,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 expected_result );
+
+	if( expected_result == 1 )
+	{
+		EWF_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		EWF_TEST_ASSERT_EQUAL_UINT64(
+		 "media_size",
+		 (uint64_t) media_size,
+		 (uint64_t) expected_media_size );
+	}
+	else
+	{
+		EWF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Clean up
+	 */
+	result = libfdata_stream_free(
+	          &data_stream,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libewf_single_files_free(
+	          &single_files,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_stream != NULL )
+	{
+		libfdata_stream_free(
+		 &data_stream,
+		 NULL );
+	}
+	if( single_files != NULL )
+	{
+		libewf_single_files_free(
+		 &single_files,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libewf_single_files_read_data_stream function with missing categories
+ * The data declares 5 categories in every case, only the entry category is required
+ * Returns 1 if successful or 0 if not
+ */
+int ewf_test_single_files_read_data_stream_missing_categories(
+     void )
+{
+	/* UTF-16 little-endian encoded "unknown\n"
+	 */
+	uint8_t trailing_data[ 16 ] = {
+		0x75, 0x00, 0x6e, 0x00, 0x6b, 0x00, 0x6e, 0x00, 0x6f, 0x00, 0x77, 0x00, 0x6e, 0x00, 0x0a, 0x00 };
+
+	int result = 0;
+
+	/* The size of the media is unknown without the rec category
+	 */
+	result = ewf_test_single_files_read_data_stream_categories( 4, 310, NULL, 0, 1, (size64_t) INT64_MAX );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (rec)",
+	 result,
+	 1 );
+
+	result = ewf_test_single_files_read_data_stream_categories( 310, 416, NULL, 0, 1, (size64_t) 261992470UL );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (perm)",
+	 result,
+	 1 );
+
+	result = ewf_test_single_files_read_data_stream_categories( 416, 1326, NULL, 0, 1, (size64_t) 261992470UL );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (srce)",
+	 result,
+	 1 );
+
+	result = ewf_test_single_files_read_data_stream_categories( 1326, 1464, NULL, 0, 1, (size64_t) 261992470UL );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (sub)",
+	 result,
+	 1 );
+
+	result = ewf_test_single_files_read_data_stream_categories( 1326, 1464, trailing_data, 16, 1, (size64_t) 261992470UL );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (sub, trailing data)",
+	 result,
+	 1 );
+
+	result = ewf_test_single_files_read_data_stream_categories( 1464, 5700, NULL, 0, -1, 0 );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result (entry)",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* Tests the libewf_single_files_get_file_entry_tree_root_node function
  * Returns 1 if successful or 0 if not
  */
@@ -3021,6 +3236,10 @@ int main(
 	EWF_TEST_RUN(
 	 "libewf_single_files_read_data_stream",
 	 ewf_test_single_files_read_data_stream );
+
+	EWF_TEST_RUN(
+	 "libewf_single_files_read_data_stream",
+	 ewf_test_single_files_read_data_stream_missing_categories );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

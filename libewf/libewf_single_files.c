@@ -3051,7 +3051,6 @@ int libewf_single_files_read_data_stream(
 	int has_category_rec              = 0;
 	int has_category_srce             = 0;
 	int has_category_sub              = 0;
-	int number_of_categories          = 0;
 
 	if( single_files == NULL )
 	{
@@ -3108,9 +3107,8 @@ int libewf_single_files_read_data_stream(
 
 		goto on_error;
 	}
-	/* Cellebrite writes fewer than 5 categories, only the entry category is required
+	/* Only the entry category is required, the number of categories is not reliable: Cellebrite writes fewer than 5
 	 */
-	number_of_categories = (int) ( line_string[ 0 ] - (uint8_t) '0' );
 
 	do
 	{
@@ -3180,11 +3178,7 @@ int libewf_single_files_read_data_stream(
 			}
 		}
 		if( ( category == LIBEWF_SINGLE_FILES_CATEGORY_UNDEFINED )
-		 && ( ( has_category_entry
-		      + has_category_perm
-		      + has_category_rec
-		      + has_category_srce
-		      + has_category_sub ) >= number_of_categories ) )
+		 && ( has_category_entry != 0 ) )
 		{
 /* TODO debug print trailing data */
 			break;
@@ -3409,54 +3403,6 @@ int libewf_single_files_read_data_stream(
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
 		 "%s: invalid single files - missing category entry.",
-		 function );
-
-		goto on_error;
-	}
-	if( ( has_category_perm == 0 )
-	 && ( number_of_categories == 5 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-		 "%s: invalid single files - missing category perm.",
-		 function );
-
-		goto on_error;
-	}
-	if( ( has_category_rec == 0 )
-	 && ( number_of_categories == 5 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-		 "%s: invalid single files - missing category rec.",
-		 function );
-
-		goto on_error;
-	}
-	if( ( has_category_srce == 0 )
-	 && ( number_of_categories == 5 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-		 "%s: invalid single files - missing category srce.",
-		 function );
-
-		goto on_error;
-	}
-	if( ( has_category_sub == 0 )
-	 && ( number_of_categories == 5 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-		 "%s: invalid single files - missing category sub.",
 		 function );
 
 		goto on_error;
