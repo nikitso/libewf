@@ -545,6 +545,13 @@ ssize_t libewf_section_compressed_string_read(
 		 0 );
 	}
 #endif
+	/* The padding is part of the section data, bzip2 blocks without an end of stream marker must be passed without it
+	 */
+	if( ( compression_method == LIBEWF_COMPRESSION_METHOD_BZIP2 )
+	 && ( (size_t) section_descriptor->padding_size < section_data_size ) )
+	{
+		section_data_size -= (size_t) section_descriptor->padding_size;
+	}
 	/* On average the uncompressed string will be more than twice as large as the compressed string
 	 */
 	*uncompressed_string_size = 4 * section_data_size;

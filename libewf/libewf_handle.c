@@ -3184,6 +3184,10 @@ int libewf_internal_handle_open_read_device_information(
 	{
 		return( 1 );
 	}
+	/* The device information is compressed, therefore the compression method must be known before it is read
+	 */
+	internal_handle->io_handle->compression_method = segment_file->compression_method;
+
 	if( segment_file->device_information_section_index == -1 )
 	{
 		/* Lx01 stores the device information in the last segment file

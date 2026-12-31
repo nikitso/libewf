@@ -21,6 +21,8 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -200,6 +202,32 @@ uint8_t ewf_test_compression_deflate_compressed_data1[ 2627 ] = {
 	0x66, 0x7c, 0xd4, 0x7d, 0xb7, 0x75, 0xde, 0xfe, 0x57, 0x50, 0x82, 0x3a, 0x2d, 0x59, 0x46, 0xbf,
 	0x7d, 0x8a, 0x87, 0xf9, 0x9d, 0x74, 0x33, 0x0e, 0x79, 0xc5, 0xf8, 0x73, 0xcd, 0xff, 0x00, 0x30,
 	0x4a, 0x56, 0xa4 };
+
+/* bzip2 compressed "bzip2 compressed data 00\n" up to "bzip2 compressed data 39\n"
+ */
+uint8_t ewf_test_compression_bzip2_compressed_data1[ 143 ] = {
+	0x42, 0x5a, 0x68, 0x31, 0x31, 0x41, 0x59, 0x26, 0x53, 0x59, 0x7b, 0xa0, 0xb9, 0x92, 0x00, 0x00,
+	0xb4, 0x59, 0x80, 0x00, 0x10, 0x40, 0x00, 0x7f, 0xe0, 0x3e, 0x22, 0xdc, 0x10, 0x30, 0x00, 0xa9,
+	0x84, 0x50, 0x0d, 0x3f, 0xf5, 0x54, 0xd3, 0x40, 0x00, 0x24, 0xaa, 0x3f, 0xf4, 0xa5, 0x34, 0x7a,
+	0x8d, 0x34, 0x00, 0x05, 0x4a, 0xa3, 0x09, 0x89, 0x84, 0xc1, 0x3c, 0x93, 0xb6, 0xeb, 0xf0, 0x96,
+	0x2c, 0xa6, 0x00, 0x00, 0x00, 0x06, 0x71, 0x11, 0x54, 0x4a, 0x22, 0x21, 0xb0, 0x10, 0xce, 0x5c,
+	0xea, 0x42, 0xdb, 0x69, 0x0b, 0x6d, 0xf4, 0x04, 0x30, 0x43, 0x18, 0xc6, 0x29, 0x0b, 0x6d, 0x55,
+	0x55, 0x55, 0x55, 0x15, 0xfa, 0x04, 0x34, 0x02, 0x1b, 0x01, 0x0d, 0x00, 0x87, 0x80, 0x21, 0xe8,
+	0x45, 0x04, 0x50, 0x45, 0x44, 0x54, 0x47, 0xf1, 0x14, 0x11, 0x51, 0x1f, 0x84, 0x7c, 0x11, 0x88,
+	0x8d, 0xc4, 0x54, 0x47, 0x82, 0xee, 0x48, 0xa7, 0x0a, 0x12, 0x0f, 0x74, 0x17, 0x32, 0x40 };
+
+/* The same data without the stream header and the end of stream marker, as stored by EnCase
+ */
+uint8_t ewf_test_compression_bzip2_blocks_data1[ 129 ] = {
+	0x31, 0x41, 0x59, 0x26, 0x53, 0x59, 0x7b, 0xa0, 0xb9, 0x92, 0x00, 0x00, 0xb4, 0x59, 0x80, 0x00,
+	0x10, 0x40, 0x00, 0x7f, 0xe0, 0x3e, 0x22, 0xdc, 0x10, 0x30, 0x00, 0xa9, 0x84, 0x50, 0x0d, 0x3f,
+	0xf5, 0x54, 0xd3, 0x40, 0x00, 0x24, 0xaa, 0x3f, 0xf4, 0xa5, 0x34, 0x7a, 0x8d, 0x34, 0x00, 0x05,
+	0x4a, 0xa3, 0x09, 0x89, 0x84, 0xc1, 0x3c, 0x93, 0xb6, 0xeb, 0xf0, 0x96, 0x2c, 0xa6, 0x00, 0x00,
+	0x00, 0x06, 0x71, 0x11, 0x54, 0x4a, 0x22, 0x21, 0xb0, 0x10, 0xce, 0x5c, 0xea, 0x42, 0xdb, 0x69,
+	0x0b, 0x6d, 0xf4, 0x04, 0x30, 0x43, 0x18, 0xc6, 0x29, 0x0b, 0x6d, 0x55, 0x55, 0x55, 0x55, 0x15,
+	0xfa, 0x04, 0x34, 0x02, 0x1b, 0x01, 0x0d, 0x00, 0x87, 0x80, 0x21, 0xe8, 0x45, 0x04, 0x50, 0x45,
+	0x44, 0x54, 0x47, 0xf1, 0x14, 0x11, 0x51, 0x1f, 0x84, 0x7c, 0x11, 0x88, 0x8d, 0xc4, 0x54, 0x47,
+	0x80 };
 
 uint8_t ewf_test_compression_uncompressed_data1[ 7640 ] = {
 	0x09, 0x09, 0x20, 0x20, 0x20, 0x47, 0x4e, 0x55, 0x20, 0x4c, 0x45, 0x53, 0x53, 0x45, 0x52, 0x20,
@@ -1253,6 +1281,237 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_BZLIB ) || defined( BZ_DLL )
+
+/* Determines if the data matches the uncompressed bzip2 test data
+ * Returns 1 if so or 0 if not
+ */
+int ewf_test_compression_check_bzip2_data(
+     const uint8_t *data,
+     size_t data_size )
+{
+	char line[ 32 ];
+
+	int line_index = 0;
+
+	if( data_size != 1000 )
+	{
+		return( 0 );
+	}
+	for( line_index = 0;
+	     line_index < 40;
+	     line_index++ )
+	{
+		if( narrow_string_snprintf(
+		     line,
+		     32,
+		     "bzip2 compressed data %02d\n",
+		     line_index ) != 25 )
+		{
+			return( 0 );
+		}
+		if( memory_compare(
+		     &( data[ line_index * 25 ] ),
+		     line,
+		     25 ) != 0 )
+		{
+			return( 0 );
+		}
+	}
+	return( 1 );
+}
+
+/* Tests the libewf_decompress_data function with bzip2 compressed data
+ * Returns 1 if successful or 0 if not
+ */
+int ewf_test_decompress_data_bzip2(
+     void )
+{
+	uint8_t compressed_data[ 129 ];
+	uint8_t uncompressed_data[ 2048 ];
+
+	libcerror_error_t *error      = NULL;
+	size_t uncompressed_data_size = 0;
+	int result                    = 0;
+
+	/* Test data with a stream header
+	 */
+	uncompressed_data_size = 2048;
+
+	result = libewf_decompress_data(
+	          ewf_test_compression_bzip2_compressed_data1,
+	          143,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EWF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = ewf_test_compression_check_bzip2_data(
+	          uncompressed_data,
+	          uncompressed_data_size );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test data without a stream header
+	 */
+	uncompressed_data_size = 2048;
+
+	result = libewf_decompress_data(
+	          ewf_test_compression_bzip2_blocks_data1,
+	          129,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EWF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = ewf_test_compression_check_bzip2_data(
+	          uncompressed_data,
+	          uncompressed_data_size );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test data without a stream header, with a buffer of the exact size, as used for chunks
+	 */
+	uncompressed_data_size = 1000;
+
+	result = libewf_decompress_data(
+	          ewf_test_compression_bzip2_blocks_data1,
+	          129,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EWF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = ewf_test_compression_check_bzip2_data(
+	          uncompressed_data,
+	          uncompressed_data_size );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test data without a stream header, with a buffer that is 1 byte too small
+	 */
+	uncompressed_data_size = 999;
+
+	result = libewf_decompress_data(
+	          ewf_test_compression_bzip2_blocks_data1,
+	          129,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EWF_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 1998 );
+
+	EWF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test truncated data without a stream header
+	 */
+	uncompressed_data_size = 2048;
+
+	result = libewf_decompress_data(
+	          ewf_test_compression_bzip2_blocks_data1,
+	          129 - 8,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test data without a stream header, with a wrong checksum of the block
+	 */
+	if( memory_copy(
+	     compressed_data,
+	     ewf_test_compression_bzip2_blocks_data1,
+	     129 ) == NULL )
+	{
+		goto on_error;
+	}
+	compressed_data[ 6 ] ^= 0xff;
+
+	uncompressed_data_size = 1000;
+
+	result = libewf_decompress_data(
+	          compressed_data,
+	          129,
+	          LIBEWF_COMPRESSION_METHOD_BZIP2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	EWF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_BZLIB ) || defined( BZ_DLL ) */
+
 #endif /* defined( __GNUC__ ) && !defined( LIBEWF_DLL_IMPORT ) */
 
 /* The main program
@@ -1283,6 +1542,14 @@ int main(
 	EWF_TEST_RUN(
 	 "libewf_decompress_data",
 	 ewf_test_decompress_data );
+
+#if defined( HAVE_BZLIB ) || defined( BZ_DLL )
+
+	EWF_TEST_RUN(
+	 "libewf_decompress_data",
+	 ewf_test_decompress_data_bzip2 );
+
+#endif /* defined( HAVE_BZLIB ) || defined( BZ_DLL ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEWF_DLL_IMPORT ) */
 

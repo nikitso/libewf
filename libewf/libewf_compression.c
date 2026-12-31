@@ -20,6 +20,7 @@
  */
 
 #include <common.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -373,6 +374,102 @@ int libewf_compress_data(
 	return( result );
 }
 
+#if defined( HAVE_BZLIB ) || defined( BZ_DLL )
+
+/* Decompresses bzip2 compressed data that consists of blocks only
+ * EnCase stores bzip2 compressed data without the stream header and the end of stream marker
+ * The compressed data must not include padding, since it cannot be told apart from the start of another block
+ * Returns a bzip2 result code
+ */
+int libewf_decompress_bzip2_blocks(
+     const uint8_t *compressed_data,
+     unsigned int compressed_data_size,
+     uint8_t *uncompressed_data,
+     unsigned int *uncompressed_data_size )
+{
+	bz_stream stream;
+
+	/* The original block size is unknown, the largest one can be used to decompress all of them
+	 */
+	char stream_header[ 4 ] = { 'B', 'Z', 'h', '9' };
+	char next_byte          = 0;
+	unsigned int data_size  = 0;
+	int result              = 0;
+
+	if( memory_set(
+	     &stream,
+	     0,
+	     sizeof( bz_stream ) ) == NULL )
+	{
+		return( BZ_MEM_ERROR );
+	}
+	result = BZ2_bzDecompressInit(
+	          &stream,
+	          0,
+	          0 );
+
+	if( result != BZ_OK )
+	{
+		return( result );
+	}
+	stream.next_in   = stream_header;
+	stream.avail_in  = 4;
+	stream.next_out  = (char *) uncompressed_data;
+	stream.avail_out = *uncompressed_data_size;
+
+	result = BZ2_bzDecompress(
+	          &stream );
+
+	if( result == BZ_OK )
+	{
+		stream.next_in  = (char *) compressed_data;
+		stream.avail_in = compressed_data_size;
+
+		result = BZ2_bzDecompress(
+		          &stream );
+	}
+	data_size = *uncompressed_data_size - stream.avail_out;
+
+	if( ( result == BZ_OK )
+	 && ( stream.avail_out == 0 ) )
+	{
+		/* Determine if all data has been read, this also validates the checksum of the last block
+		 */
+		stream.next_out  = &next_byte;
+		stream.avail_out = 1;
+
+		result = BZ2_bzDecompress(
+		          &stream );
+
+		if( ( result == BZ_OK )
+		 && ( stream.avail_out == 0 ) )
+		{
+			result = BZ_OUTBUFF_FULL;
+		}
+	}
+	if( result == BZ_STREAM_END )
+	{
+		result = BZ_OK;
+	}
+	/* A block is only returned as a whole
+	 */
+	if( ( result == BZ_OK )
+	 && ( data_size == 0 ) )
+	{
+		result = BZ_UNEXPECTED_EOF;
+	}
+	BZ2_bzDecompressEnd(
+	 &stream );
+
+	if( result == BZ_OK )
+	{
+		*uncompressed_data_size = data_size;
+	}
+	return( result );
+}
+
+#endif /* defined( HAVE_BZLIB ) || defined( BZ_DLL ) */
+
 /* Decompresses data using the compression method
  * Returns 1 on success, 0 on failure or -1 on error
  */
@@ -590,13 +687,32 @@ int libewf_decompress_data(
 		}
 		bzip2_uncompressed_data_size = (unsigned int) *uncompressed_data_size;
 
-		result = BZ2_bzBuffToBuffDecompress(
-			  (char *) uncompressed_data,
-			  &bzip2_uncompressed_data_size,
-			  (char *) compressed_data,
-			  (unsigned int) compressed_data_size,
-			  0,
-			  0 );
+		/* Check for the signature of a block instead of the stream header
+		 */
+		if( ( compressed_data_size > 6 )
+		 && ( compressed_data[ 0 ] == 0x31 )
+		 && ( compressed_data[ 1 ] == 0x41 )
+		 && ( compressed_data[ 2 ] == 0x59 )
+		 && ( compressed_data[ 3 ] == 0x26 )
+		 && ( compressed_data[ 4 ] == 0x53 )
+		 && ( compressed_data[ 5 ] == 0x59 ) )
+		{
+			result = libewf_decompress_bzip2_blocks(
+			          compressed_data,
+			          (unsigned int) compressed_data_size,
+			          uncompressed_data,
+			          &bzip2_uncompressed_data_size );
+		}
+		else
+		{
+			result = BZ2_bzBuffToBuffDecompress(
+				  (char *) uncompressed_data,
+				  &bzip2_uncompressed_data_size,
+				  (char *) compressed_data,
+				  (unsigned int) compressed_data_size,
+				  0,
+				  0 );
+		}
 
 		if( result == BZ_OK )
 		{
