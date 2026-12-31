@@ -1,7 +1,7 @@
 /*
  * Date and time elements functions
  *
- * Copyright (C) 2013-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2013-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,15 +24,12 @@
 #include <types.h>
 
 #if !defined( WINAPI )
-#if defined( TIME_WITH_SYS_TIME )
+#if defined( HAVE_SYS_TIME_H )
 #include <sys/time.h>
-#include <time.h>
-#elif defined( HAVE_SYS_TIME_H )
-#include <sys/time.h>
-#else
-#include <time.h>
 #endif
-#endif
+
+#include <time.h>
+#endif /* !defined( WINAPI ) */
 
 #include <errno.h>
 
@@ -1699,7 +1696,7 @@ int libcdatetime_internal_elements_set_from_time_utc(
 		return( -1 );
 	}
 	if( memory_copy(
-	     internal_elements->tm,
+	     &( internal_elements->tm ),
 	     static_tm,
 	     sizeof( struct tm ) ) == NULL )
 	{
@@ -1786,7 +1783,7 @@ int libcdatetime_internal_elements_set_from_time_localtime(
 		return( -1 );
 	}
 	if( memory_copy(
-	     internal_elements->tm,
+	     &( internal_elements->tm ),
 	     static_tm,
 	     sizeof( struct tm ) ) == NULL )
 	{

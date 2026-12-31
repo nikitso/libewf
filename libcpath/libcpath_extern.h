@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,17 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCPATH_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCPATH_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCPATH_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCPATH for local use of libcpath
  */
 #if !defined( HAVE_LOCAL_LIBCPATH )
 
 #include <libcpath/extern.h>
 
-#define LIBCPATH_EXTERN_VARIABLE	LIBCPATH_EXTERN
-
 #else
 #define LIBCPATH_EXTERN		/* extern */
-#define LIBCPATH_EXTERN_VARIABLE	extern
+#define LIBCPATH_EXTERN_VARIABLE	LIBCPATH_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCPATH ) */
 

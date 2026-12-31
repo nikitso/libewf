@@ -1,7 +1,7 @@
 /*
  * AES encryption functions
  *
- * Copyright (C) 2011-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -27,6 +27,10 @@
 #if defined( HAVE_LIBCRYPTO ) && defined( HAVE_OPENSSL_EVP_H )
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#endif
+
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+#include <openssl/core_names.h>
 #endif
 
 #include "libcaes_context.h"
@@ -134,39 +138,6 @@ int libcaes_tweaked_context_initialize(
 		goto on_error;
 	}
 #endif /* defined( HAVE_EVP_CIPHER_CTX_INIT ) */
-
-	if( EVP_CIPHER_CTX_set_padding(
-	     internal_tweaked_context->evp_cipher_context,
-	     1 ) != 1 )
-	{
-		error_code = ERR_get_error();
-
-		ERR_error_string_n(
-		 error_code,
-		 error_string,
-		 256 );
-
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-		 "%s: unable to set padding in context with error: %s.",
-		 function,
-		 error_string );
-
-#if defined( HAVE_EVP_CIPHER_CTX_CLEANUP )
-		EVP_CIPHER_CTX_cleanup(
-		 &( internal_tweaked_context->internal_evp_cipher_context ) );
-		ERR_remove_thread_state(
-		 NULL );
-#else
-		EVP_CIPHER_CTX_free(
-		 internal_tweaked_context->evp_cipher_context );
-#endif
-		internal_tweaked_context->evp_cipher_context = NULL;
-
-		goto on_error;
-	}
 #else
 	if( libcaes_context_initialize(
 	     &( internal_tweaked_context->main_context ),
@@ -502,7 +473,16 @@ int libcaes_crypt_xts(
 	uint8_t block_data[ EVP_MAX_BLOCK_LENGTH ];
 	char error_string[ 256 ];
 
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	OSSL_PARAM parameters[2];
+
+	EVP_CIPHER *cipher                                           = NULL;
+	const char *cipher_string                                    = NULL;
+	unsigned int padding                                         = 0;
+#else
 	const EVP_CIPHER *cipher                                     = NULL;
+#endif
+
 	libcaes_internal_tweaked_context_t *internal_tweaked_context = NULL;
 	static char *function                                        = "libcaes_crypt_xts";
 	unsigned long error_code                                     = 0;
@@ -633,8 +613,85 @@ int libcaes_crypt_xts(
 		 "%s: unable to clear input block data.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( EVP_CIPHER_CTX_reset(
+	     internal_tweaked_context->evp_cipher_context ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to reset cipher context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+	if( internal_tweaked_context->key_bit_size == 128 )
+	{
+		cipher_string = "AES-128-XTS";
+	}
+	else if( internal_tweaked_context->key_bit_size == 256 )
+	{
+		cipher_string = "AES-256-XTS";
+	}
+	cipher = EVP_CIPHER_fetch(
+	          NULL,
+	          cipher_string,
+	          NULL );
+
+	if( cipher == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: missing cipher.",
+		 function );
+
+		goto on_error;
+	}
+	parameters[0] = OSSL_PARAM_construct_uint(
+	                 OSSL_CIPHER_PARAM_PADDING,
+	                 &padding );
+
+	parameters[1] = OSSL_PARAM_construct_end();
+
+	if( EVP_CipherInit_ex2(
+	     internal_tweaked_context->evp_cipher_context,
+	     cipher,
+	     (unsigned char *) internal_tweaked_context->key,
+	     (unsigned char *) tweak_value,
+	     mode,
+	     parameters ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to initialize cipher with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#else
 	if( internal_tweaked_context->key_bit_size == 128 )
 	{
 		cipher = EVP_aes_128_xts();
@@ -666,8 +723,31 @@ int libcaes_crypt_xts(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
+	if( EVP_CIPHER_CTX_set_padding(
+	     internal_tweaked_context->evp_cipher_context,
+	     1 ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set padding in context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#endif /* defined( HAVE_EVP_CIPHERINIT_EX2 ) */
+
 	if( EVP_CipherUpdate(
 	     internal_tweaked_context->evp_cipher_context,
 	     (unsigned char *) output_data,
@@ -690,7 +770,7 @@ int libcaes_crypt_xts(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
 	/* Just ignore the output of this function
 	 */
@@ -699,7 +779,21 @@ int libcaes_crypt_xts(
 	 (unsigned char *) block_data,
 	 &safe_output_data_size );
 
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	EVP_CIPHER_free(
+	 cipher );
+#endif
 	return( 1 );
+
+on_error:
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( cipher != NULL )
+	{
+		EVP_CIPHER_free(
+		 cipher );
+	}
+#endif
+	return( -1 );
 }
 
 #else
@@ -861,6 +955,20 @@ int libcaes_crypt_xts(
 
 		goto on_error;
 	}
+	if( memory_set(
+	     encrypted_tweak_value_copy,
+	     0,
+	     16 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear encrypted tweak value copy.",
+		 function );
+
+		goto on_error;
+	}
 	if( memory_copy(
 	     output_data,
 	     input_data,
@@ -897,7 +1005,7 @@ int libcaes_crypt_xts(
 					 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 					 "%s: unable to copy encrypted tweak value.",
 					 function );
-				
+
 					goto on_error;
 				}
 				/* Update the encrypted tweak value for the next 16-byte block
@@ -1026,7 +1134,7 @@ int libcaes_crypt_xts(
 				 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 				 "%s: unable to copy encrypted tweak value.",
 				 function );
-			
+
 				goto on_error;
 			}
 			if( memory_set(

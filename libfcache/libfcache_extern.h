@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -29,8 +29,6 @@
 #if !defined( HAVE_LOCAL_LIBFCACHE )
 
 #include <libfcache/extern.h>
-
-#define LIBFCACHE_EXTERN_VARIABLE	LIBFCACHE_EXTERN
 
 #else
 #define LIBFCACHE_EXTERN		/* extern */

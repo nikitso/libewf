@@ -1,7 +1,7 @@
 /*
  * UTF-16 string functions
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -118,6 +118,10 @@ int libuna_utf16_string_size_from_byte_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -284,6 +288,10 @@ int libuna_utf16_string_with_index_copy_from_byte_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -544,6 +552,10 @@ int libuna_utf16_string_size_from_utf7_stream(
 
 			return( -1 );
 		}
+		if( unicode_character == 0 )
+		{
+			break;
+		}
 	}
 	/* Check if the string is terminated with an end-of-string character
 	 */
@@ -707,6 +719,10 @@ int libuna_utf16_string_with_index_copy_from_utf7_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -965,6 +981,10 @@ int libuna_utf16_string_size_from_utf8(
 
 			return( -1 );
 		}
+		if( unicode_character == 0 )
+		{
+			break;
+		}
 	}
 	/* Check if the string is terminated with an end-of-string character
 	 */
@@ -1127,6 +1147,10 @@ int libuna_utf16_string_with_index_copy_from_utf8(
 
 			return( -1 );
 		}
+		if( unicode_character == 0 )
+		{
+			break;
+		}
 	}
 	/* Check if the string is terminated with an end-of-string character
 	 */
@@ -1248,6 +1272,10 @@ int libuna_utf16_string_size_from_utf8_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -1421,6 +1449,10 @@ int libuna_utf16_string_with_index_copy_from_utf8_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -1611,9 +1643,10 @@ int libuna_utf16_string_size_from_utf16_stream(
      libcerror_error_t **error )
 {
 	static char *function                        = "libuna_utf16_string_size_from_utf16_stream";
-	size_t utf16_stream_index                    = 0;
 	libuna_unicode_character_t unicode_character = 0;
+	size_t utf16_stream_index                    = 0;
 	int read_byte_order                          = 0;
+	int result                                   = 0;
 
 	if( utf16_stream == NULL )
 	{
@@ -1686,18 +1719,6 @@ int libuna_utf16_string_size_from_utf16_stream(
 			byte_order = read_byte_order;
 		}
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
-	}
 	while( ( utf16_stream_index + 1 ) < utf16_stream_size )
 	{
 		/* Convert the UTF-16 stream bytes into an Unicode character
@@ -1721,10 +1742,21 @@ int libuna_utf16_string_size_from_utf16_stream(
 		}
 		/* Determine how many UTF-16 character bytes are required
 		 */
-		if( libuna_unicode_character_size_to_utf16(
-		     unicode_character,
-		     utf16_string_size,
-		     error ) != 1 )
+		if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+		{
+			result = libuna_unicode_character_size_to_utf16(
+			          unicode_character,
+			          utf16_string_size,
+			          error );
+		}
+		else
+		{
+			result = libuna_unicode_character_size_to_ucs2(
+			          unicode_character,
+			          utf16_string_size,
+			          error );
+		}
+		if( result != 1 )
 		{
 			libcerror_error_set(
 			 error,
@@ -1734,6 +1766,10 @@ int libuna_utf16_string_size_from_utf16_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -1793,9 +1829,10 @@ int libuna_utf16_string_with_index_copy_from_utf16_stream(
      libcerror_error_t **error )
 {
 	static char *function                        = "libuna_utf16_string_with_index_copy_from_utf16_stream";
-	size_t utf16_stream_index                    = 0;
 	libuna_unicode_character_t unicode_character = 0;
+	size_t utf16_stream_index                    = 0;
 	int read_byte_order                          = 0;
+	int result                                   = 0;
 
 	if( utf16_string == NULL )
 	{
@@ -1885,18 +1922,6 @@ int libuna_utf16_string_with_index_copy_from_utf16_stream(
 			byte_order = read_byte_order;
 		}
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
-	}
 	while( ( utf16_stream_index + 1 ) < utf16_stream_size )
 	{
 		/* Convert the UTF-16 stream bytes into an Unicode character
@@ -1920,12 +1945,25 @@ int libuna_utf16_string_with_index_copy_from_utf16_stream(
 		}
 		/* Convert the Unicode character into UTF-16 character bytes
 		 */
-		if( libuna_unicode_character_copy_to_utf16(
-		     unicode_character,
-		     utf16_string,
-		     utf16_string_size,
-		     utf16_string_index,
-		     error ) != 1 )
+		if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+		{
+			result = libuna_unicode_character_copy_to_utf16(
+			          unicode_character,
+			          utf16_string,
+			          utf16_string_size,
+			          utf16_string_index,
+			          error );
+		}
+		else
+		{
+			result = libuna_unicode_character_copy_to_ucs2(
+			          unicode_character,
+			          utf16_string,
+			          utf16_string_size,
+			          utf16_string_index,
+			          error );
+		}
+		if( result != 1 )
 		{
 			libcerror_error_set(
 			 error,
@@ -1935,6 +1973,10 @@ int libuna_utf16_string_with_index_copy_from_utf16_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -1971,11 +2013,12 @@ int libuna_utf16_string_compare_with_utf16_stream(
      libcerror_error_t **error )
 {
 	static char *function                                     = "libuna_utf16_string_compare_with_utf16_stream";
+	libuna_unicode_character_t utf16_stream_unicode_character = 0;
+	libuna_unicode_character_t utf16_unicode_character        = 0;
 	size_t utf16_stream_index                                 = 0;
 	size_t utf16_string_index                                 = 0;
-	libuna_unicode_character_t utf16_unicode_character        = 0;
-	libuna_unicode_character_t utf16_stream_unicode_character = 0;
 	int read_byte_order                                       = 0;
+	int result                                                = 0;
 
 	if( utf16_string == NULL )
 	{
@@ -2054,18 +2097,6 @@ int libuna_utf16_string_compare_with_utf16_stream(
 			byte_order = read_byte_order;
 		}
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
-	}
 	if( ( utf16_string_size >= 1 )
 	 && ( utf16_string[ utf16_string_size - 1 ] == 0 ) )
 	{
@@ -2084,12 +2115,25 @@ int libuna_utf16_string_compare_with_utf16_stream(
 	{
 		/* Convert the UTF-16 character bytes into an Unicode character
 		 */
-		if( libuna_unicode_character_copy_from_utf16(
-		     &utf16_unicode_character,
-		     utf16_string,
-		     utf16_string_size,
-		     &utf16_string_index,
-		     error ) != 1 )
+		if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+		{
+			result = libuna_unicode_character_copy_from_utf16(
+			          &utf16_unicode_character,
+			          utf16_string,
+			          utf16_string_size,
+			          &utf16_string_index,
+			          error );
+		}
+		else
+		{
+			result = libuna_unicode_character_copy_from_ucs2(
+			          &utf16_unicode_character,
+			          utf16_string,
+			          utf16_string_size,
+			          &utf16_string_index,
+			          error );
+		}
+		if( result != 1 )
 		{
 			libcerror_error_set(
 			 error,
@@ -2228,6 +2272,10 @@ int libuna_utf16_string_size_from_utf32(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -2390,6 +2438,10 @@ int libuna_utf16_string_with_index_copy_from_utf32(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -2646,18 +2698,6 @@ int libuna_utf16_string_size_from_utf32_stream(
 			byte_order = read_byte_order;
 		}
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
-	}
 	while( ( utf32_stream_index + 3 ) < utf32_stream_size )
 	{
 		/* Convert the UTF-32 stream bytes into an Unicode character
@@ -2694,6 +2734,10 @@ int libuna_utf16_string_size_from_utf32_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -2849,18 +2893,6 @@ int libuna_utf16_string_with_index_copy_from_utf32_stream(
 			byte_order = read_byte_order;
 		}
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
-	}
 	while( ( utf32_stream_index + 3 ) < utf32_stream_size )
 	{
 		/* Convert the UTF-32 stream bytes into an Unicode character
@@ -2899,6 +2931,10 @@ int libuna_utf16_string_with_index_copy_from_utf32_stream(
 			 function );
 
 			return( -1 );
+		}
+		if( unicode_character == 0 )
+		{
+			break;
 		}
 	}
 	/* Check if the string is terminated with an end-of-string character
@@ -3021,18 +3057,6 @@ int libuna_utf16_string_compare_with_utf32_stream(
 		{
 			byte_order = read_byte_order;
 		}
-	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported byte order.",
-		 function );
-
-		return( -1 );
 	}
 	if( ( utf16_string_size >= 1 )
 	 && ( utf16_string[ utf16_string_size - 1 ] == 0 ) )

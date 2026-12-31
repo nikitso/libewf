@@ -1,7 +1,7 @@
 /*
  * Path functions
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -170,7 +170,7 @@ int libcpath_path_change_directory(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	if( libcpath_SetCurrentDirectoryA(
 	     directory_name ) == 0 )
 #else
@@ -295,8 +295,10 @@ int libcpath_path_get_current_working_directory(
      libcerror_error_t **error )
 {
 	static char *function                     = "libcpath_path_get_current_working_directory";
-	DWORD safe_current_working_directory_size = 0;
+	char *safe_current_working_directory      = NULL;
 	DWORD error_code                          = 0;
+	DWORD result                              = 0;
+	DWORD safe_current_working_directory_size = 0;
 
 	if( current_working_directory == NULL )
 	{
@@ -331,7 +333,7 @@ int libcpath_path_get_current_working_directory(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	safe_current_working_directory_size = libcpath_GetCurrentDirectoryA(
 	                                       0,
 	                                       NULL );
@@ -357,17 +359,15 @@ int libcpath_path_get_current_working_directory(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: current working directory size value out of bounds.",
+		 "%s: invalid current working directory size value out of bounds.",
 		 function );
 
 		goto on_error;
 	}
-	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+	safe_current_working_directory = narrow_string_allocate(
+	                                  safe_current_working_directory_size );
 
-	*current_working_directory = narrow_string_allocate(
-	                              *current_working_directory_size );
-
-	if( *current_working_directory == NULL )
+	if( safe_current_working_directory == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -379,9 +379,9 @@ int libcpath_path_get_current_working_directory(
 		goto on_error;
 	}
 	if( memory_set(
-	     *current_working_directory,
+	     safe_current_working_directory,
 	     0,
-	     sizeof( char ) * *current_working_directory_size ) == NULL )
+	     sizeof( char ) * safe_current_working_directory_size ) == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -392,15 +392,19 @@ int libcpath_path_get_current_working_directory(
 
 		goto on_error;
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
-	if( libcpath_GetCurrentDirectoryA(
-	     safe_current_working_directory_size,
-	     *current_working_directory ) != ( safe_current_working_directory_size - 1 ) )
+#if WINVER <= 0x0500
+	result = libcpath_GetCurrentDirectoryA(
+	          safe_current_working_directory_size,
+	          safe_current_working_directory );
 #else
-	if( GetCurrentDirectoryA(
-	     safe_current_working_directory_size,
-	     *current_working_directory ) != ( safe_current_working_directory_size - 1 ) )
+	result = GetCurrentDirectoryA(
+	          safe_current_working_directory_size,
+	          safe_current_working_directory );
 #endif
+	/* Note that safe_current_working_directory_size can be larger than result
+	 */
+	if( ( result == 0 )
+	 || ( result > safe_current_working_directory_size ) )
 	{
 		error_code = GetLastError();
 
@@ -414,18 +418,17 @@ int libcpath_path_get_current_working_directory(
 
 		goto on_error;
 	}
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+
 	return( 1 );
 
 on_error:
-	if( *current_working_directory != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
+		 safe_current_working_directory );
 	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -440,7 +443,9 @@ int libcpath_path_get_current_working_directory(
      size_t *current_working_directory_size,
      libcerror_error_t **error )
 {
-	static char *function = "libcpath_path_get_current_working_directory";
+	static char *function                      = "libcpath_path_get_current_working_directory";
+	char *safe_current_working_directory       = NULL;
+	size_t safe_current_working_directory_size = 0;
 
 	if( current_working_directory == NULL )
 	{
@@ -475,12 +480,12 @@ int libcpath_path_get_current_working_directory(
 
 		return( -1 );
 	}
-	*current_working_directory_size = (size_t) PATH_MAX;
+	safe_current_working_directory_size = PATH_MAX;
 
-	*current_working_directory = narrow_string_allocate(
-	                              *current_working_directory_size );
+	safe_current_working_directory = narrow_string_allocate(
+	                                  safe_current_working_directory_size );
 
-	if( *current_working_directory == NULL )
+	if( safe_current_working_directory == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -492,9 +497,9 @@ int libcpath_path_get_current_working_directory(
 		goto on_error;
 	}
 	if( memory_set(
-	     *current_working_directory,
+	     safe_current_working_directory,
 	     0,
-	     sizeof( char ) * *current_working_directory_size ) == NULL )
+	     sizeof( char ) * safe_current_working_directory_size ) == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -506,8 +511,8 @@ int libcpath_path_get_current_working_directory(
 		goto on_error;
 	}
 	if( getcwd(
-	     *current_working_directory,
-	     *current_working_directory_size ) == NULL )
+	     safe_current_working_directory,
+	     safe_current_working_directory_size ) == NULL )
 	{
 		libcerror_system_set_error(
 		 error,
@@ -519,18 +524,17 @@ int libcpath_path_get_current_working_directory(
 
 		goto on_error;
 	}
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = safe_current_working_directory_size;
+
 	return( 1 );
 
 on_error:
-	if( *current_working_directory != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
+		 safe_current_working_directory );
 	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -538,10 +542,60 @@ on_error:
 #error Missing get current working directory function
 #endif
 
+#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+
+/* Cross Windows safe version of GetFullPathNameA
+ * Returns the number of characters in the current directory string or 0 on error
+ */
+DWORD libcpath_GetFullPathNameA(
+       LPCSTR filename,
+       DWORD  buffer_size,
+       LPSTR  buffer,
+       LPSTR  *file_part )
+{
+	FARPROC function       = NULL;
+	HMODULE library_handle = NULL;
+	DWORD result           = 0;
+
+	library_handle = LoadLibrary(
+	                  _SYSTEM_STRING( "kernel32.dll" ) );
+
+	if( library_handle == NULL )
+	{
+		return( 0 );
+	}
+	function = GetProcAddress(
+		    library_handle,
+		    (LPCSTR) "GetFullPathNameA" );
+
+	if( function != NULL )
+	{
+		result = function(
+			  filename,
+			  buffer_size,
+			  buffer,
+			  file_part );
+	}
+	/* This call should be after using the function
+	 * in most cases kernel32.dll will still be available after free
+	 */
+	if( FreeLibrary(
+	     library_handle ) != TRUE )
+	{
+		libcpath_CloseHandle(
+		 library_handle );
+
+		return( 0 );
+	}
+	return( result );
+}
+
+#endif /* defined( WINAPI ) && ( WINVER <= 0x0500 ) */
+
 #if defined( WINAPI )
 
 /* Determines the path type
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_path_type(
      const char *path,
@@ -562,24 +616,14 @@ int libcpath_path_get_path_type(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -655,7 +699,7 @@ int libcpath_path_get_path_type(
 }
 
 /* Determines the volume name
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_volume_name(
      const char *path,
@@ -681,24 +725,14 @@ int libcpath_path_get_volume_name(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -886,12 +920,35 @@ int libcpath_path_get_current_working_directory_by_volume(
      size_t *current_working_directory_size,
      libcerror_error_t **error )
 {
-	char *change_volume_name                     = NULL;
-	char *current_volume_working_directory       = NULL;
-	static char *function                        = "libcpath_path_get_current_working_directory_by_volume";
-	size_t current_volume_working_directory_size = 0;
-	int result                                   = 1;
+	static char *function                     = "libcpath_path_get_current_working_directory_by_volume";
+	char *safe_current_working_directory      = NULL;
+	DWORD error_code                          = 0;
+	DWORD result                              = 0;
+	DWORD safe_current_working_directory_size = 0;
 
+	if( volume_name == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid volume name.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( volume_name_length == 0 )
+	 || ( volume_name_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid volume name length value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
 	if( current_working_directory == NULL )
 	{
 		libcerror_error_set(
@@ -899,6 +956,17 @@ int libcpath_path_get_current_working_directory_by_volume(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid current working directory.",
+		 function );
+
+		return( -1 );
+	}
+	if( *current_working_directory != NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
+		 "%s: invalid current working directory value already set.",
 		 function );
 
 		return( -1 );
@@ -914,143 +982,110 @@ int libcpath_path_get_current_working_directory_by_volume(
 
 		return( -1 );
 	}
-	/* If the path contains a volume name switch to that
-	 * volume to determine the current directory
-	 */
-	if( volume_name != NULL )
-	{
-		if( volume_name_length > (size_t) ( SSIZE_MAX - 1 ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-			 "%s: invalid volume name length value exceeds maximum.",
-			 function );
-
-			goto on_error;
-		}
-		if( libcpath_path_get_current_working_directory(
-		     &current_volume_working_directory,
-		     &current_volume_working_directory_size,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve current volume working directory.",
-			 function );
-
-			goto on_error;
-		}
-		change_volume_name = narrow_string_allocate(
-		                      volume_name_length + 1 );
-
-		if( change_volume_name == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-			 "%s: unable to create change volume name.",
-			 function );
-
-			goto on_error;
-		}
-		if( narrow_string_copy(
-		     change_volume_name,
-		     volume_name,
-		     volume_name_length ) == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
-			 "%s: unable to set change volume name.",
-			 function );
-
-			goto on_error;
-		}
-		change_volume_name[ volume_name_length ] = 0;
-
-		if( libcpath_path_change_directory(
-		     change_volume_name,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to change current working directory.",
-			 function );
-
-			goto on_error;
-		}
-		memory_free(
-		 change_volume_name );
-
-		change_volume_name = NULL;
-	}
-	if( libcpath_path_get_current_working_directory(
-	     current_working_directory,
-	     current_working_directory_size,
-	     error ) != 1 )
+#if WINVER <= 0x0500
+	safe_current_working_directory_size = libcpath_GetFullPathNameA(
+	                                       volume_name,
+	                                       0,
+	                                       NULL,
+	                                       NULL );
+#else
+	safe_current_working_directory_size = GetFullPathNameA(
+	                                       volume_name,
+	                                       0,
+	                                       NULL,
+	                                       NULL );
+#endif
+	if( safe_current_working_directory_size == 0 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve current directory.",
+		 "%s: unable to retrieve current working directory size.",
 		 function );
 
-		/* Make sure the current working directory has been changed
-		 * back to its original value
-		 */
-		result = -1;
+		goto on_error;
 	}
-	if( current_volume_working_directory != NULL )
+	if( (size_t) safe_current_working_directory_size > (size_t) SSIZE_MAX )
 	{
-		if( libcpath_path_change_directory(
-		     current_volume_working_directory,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to change current working directory.",
-			 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid current working directory size value out of bounds.",
+		 function );
 
-			goto on_error;
-		}
-		memory_free(
-		 current_volume_working_directory );
-
-		current_volume_working_directory = NULL;
+		goto on_error;
 	}
-	return( result );
+	safe_current_working_directory = narrow_string_allocate(
+	                                  safe_current_working_directory_size );
+
+	if( safe_current_working_directory == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create current working directory.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_set(
+	     safe_current_working_directory,
+	     0,
+	     sizeof( char ) * safe_current_working_directory_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear current working directory.",
+		 function );
+
+		goto on_error;
+	}
+#if WINVER <= 0x0500
+	result = libcpath_GetFullPathNameA(
+	          volume_name,
+	          safe_current_working_directory_size,
+	          safe_current_working_directory,
+	          NULL );
+#else
+	result = GetFullPathNameA(
+	          volume_name,
+	          safe_current_working_directory_size,
+	          safe_current_working_directory,
+	          NULL );
+#endif
+	/* Note that safe_current_working_directory_size can be larger than result
+	 */
+	if( ( result == 0 )
+	 || ( result > safe_current_working_directory_size ) )
+	{
+		error_code = GetLastError();
+
+		libcerror_system_set_error(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 error_code,
+		 "%s: unable to retrieve current working directory.",
+		 function );
+
+		goto on_error;
+	}
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+
+	return( 1 );
 
 on_error:
-	if( change_volume_name != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 change_volume_name );
+		 safe_current_working_directory );
 	}
-	if( current_volume_working_directory != NULL )
-	{
-		memory_free(
-		 current_volume_working_directory );
-	}
-	if( *current_working_directory != NULL )
-	{
-		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
-	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -1079,7 +1114,7 @@ on_error:
  * Volume device path:		\\.\C:
  * Volume file system path:	\\.\C:\
  *
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_full_path(
      const char *path,
@@ -1095,6 +1130,7 @@ int libcpath_path_get_full_path(
 	char *full_path_prefix                                          = NULL;
 	char *last_used_path_string_segment                             = NULL;
 	char *path_string_segment                                       = NULL;
+	char *safe_full_path                                            = NULL;
 	char *volume_name                                               = NULL;
 	static char *function                                           = "libcpath_path_get_full_path";
 	size_t current_directory_length                                 = 0;
@@ -1105,6 +1141,7 @@ int libcpath_path_get_full_path(
 	size_t full_path_prefix_length                                  = 0;
 	size_t last_used_path_string_segment_size                       = 0;
 	size_t path_directory_name_index                                = 0;
+	size_t path_string_segment_length                               = 0;
 	size_t path_string_segment_size                                 = 0;
 	size_t safe_full_path_size                                      = 0;
 	size_t volume_name_length                                       = 0;
@@ -1114,6 +1151,7 @@ int libcpath_path_get_full_path(
 	int last_used_path_segment_index                                = -1;
 	int path_number_of_segments                                     = 0;
 	int path_segment_index                                          = 0;
+	int result                                                      = 0;
 
 	if( path == NULL )
 	{
@@ -1126,24 +1164,14 @@ int libcpath_path_get_full_path(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -1221,41 +1249,72 @@ int libcpath_path_get_full_path(
 	 && ( path_type != LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
 	 && ( path_type != LIBCPATH_TYPE_UNC ) )
 	{
-		if( libcpath_path_get_current_working_directory_by_volume(
-		     volume_name,
-		     volume_name_length,
-		     &current_directory,
-		     &current_directory_size,
-		     error ) != 1 )
+		if( volume_name == NULL )
+		{
+			result = libcpath_path_get_current_working_directory(
+			          &current_directory,
+			          &current_directory_size,
+			          error );
+		}
+		else
+		{
+			result = libcpath_path_get_current_working_directory_by_volume(
+			          volume_name,
+			          volume_name_length,
+			          &current_directory,
+			          &current_directory_size,
+			          error );
+		}
+		if( result != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve current working directory by volume.",
+			 "%s: unable to retrieve current working directory.",
 			 function );
 
 			goto on_error;
 		}
-		/* Determine the volume name using the current working directory if necessary
+		if( volume_name == NULL )
+		{
+			/* Determine the volume name using the current working directory if necessary
+			 */
+			if( libcpath_path_get_volume_name(
+			     current_directory,
+			     current_directory_size - 1,
+			     &volume_name,
+			     &volume_name_length,
+			     &current_directory_name_index,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to determine volume name from current working directory.",
+				 function );
+
+				goto on_error;
+			}
+		}
+	}
+	/* The full path prefix consists of "\\?\" or "\\.\"
+	 */
+	full_path_prefix_length = 4;
+
+	if( volume_name != NULL )
+	{
+		/* Add the volume or device name
 		 */
-		if( libcpath_path_get_volume_name(
-		     current_directory,
-		     current_directory_size - 1,
-		     &volume_name,
-		     &volume_name_length,
-		     &current_directory_name_index,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to determine volume name from current working directory.",
-			 function );
-
-			goto on_error;
-		}
+		full_path_prefix_length += volume_name_length;
+	}
+	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
+	 || ( path_type == LIBCPATH_TYPE_UNC ) )
+	{
+		/* Add the "UNC\" prefix
+		 */
+		full_path_prefix_length += 4;
 	}
 	if( ( current_directory != NULL )
 	 && ( current_directory_name_index < current_directory_size ) )
@@ -1279,6 +1338,36 @@ int libcpath_path_get_full_path(
 
 			goto on_error;
 		}
+		if( libcsplit_narrow_split_string_get_number_of_segments(
+		     current_directory_split_string,
+		     &current_directory_number_of_segments,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve number of current working directory string segments.",
+			 function );
+
+			goto on_error;
+		}
+		current_directory_segment_index = current_directory_number_of_segments - 1;
+
+		if( path_type == LIBCPATH_TYPE_RELATIVE )
+		{
+			/* If the path is relative
+			 * add the size of the current working directory
+			 * a directory separator, if necessary
+			 */
+			safe_full_path_size += ( current_directory_size - ( current_directory_name_index + 1 ) );
+
+			if( ( current_directory_size >= 2 )
+			 && ( current_directory[ current_directory_size - 2 ] != '\\' ) )
+			{
+				safe_full_path_size += 1;
+			}
+		}
 	}
 	if( libcsplit_narrow_string_split(
 	     &( path[ path_directory_name_index ] ),
@@ -1296,208 +1385,64 @@ int libcpath_path_get_full_path(
 
 		goto on_error;
 	}
-	/* The size of the full path consists of:
-	 * the size of the prefix (\\?\ or \\.\)
-	 */
-	safe_full_path_size = 4;
-
-	/* If the path contains a volume name
-	 * the length of the volume name
-	 * a directory separator
-	 */
-	if( volume_name != NULL )
-	{
-		safe_full_path_size += volume_name_length + 1;
-	}
-	/* If the path contains an UNC path
-	 * add the size of the UNC\ prefix
-	 */
-	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
-	 || ( path_type == LIBCPATH_TYPE_UNC ) )
-	{
-		safe_full_path_size += 4;
-	}
-	/* If the path is relative
-	 * add the size of the current working directory
-	 * a directory separator, if necessary
-	 */
-	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
-	 && ( current_directory_name_index < current_directory_size ) )
-	{
-		safe_full_path_size += ( current_directory_size - ( current_directory_name_index + 1 ) );
-
-		if( ( current_directory_size >= 2 )
-		 && ( current_directory[ current_directory_size - 2 ] != '\\' ) )
-		{
-			safe_full_path_size += 1;
-		}
-	}
-	if( current_directory_split_string != NULL )
+	if( path_split_string != NULL )
 	{
 		if( libcsplit_narrow_split_string_get_number_of_segments(
-		     current_directory_split_string,
-		     &current_directory_number_of_segments,
+		     path_split_string,
+		     &path_number_of_segments,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve number of current working directory string segments.",
+			 "%s: unable to retrieve number of path string segments.",
 			 function );
 
 			goto on_error;
 		}
-		current_directory_segment_index = current_directory_number_of_segments - 1;
-	}
-	if( libcsplit_narrow_split_string_get_number_of_segments(
-	     path_split_string,
-	     &path_number_of_segments,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve number of path string segments.",
-		 function );
-
-		goto on_error;
-	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
-	{
-		if( libcsplit_narrow_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
-		     error ) != 1 )
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		if( path_string_segment == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: missing path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		/* If the path is .. reverse the current path by one directory
-		 */
-		if( ( path_string_segment_size == 3 )
-		 && ( path_string_segment[ 0 ] == '.' )
-		 && ( path_string_segment[ 1 ] == '.' ) )
-		{
-			if( ( current_directory_split_string != NULL )
-			 && ( last_used_path_segment_index == -1 ) )
+			if( libcsplit_narrow_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
 			{
-				if( libcsplit_narrow_split_string_get_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     &current_directory_string_segment,
-				     &current_directory_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( current_directory_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= current_directory_string_segment_size;
-
-				if( libcsplit_narrow_split_string_set_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     NULL,
-				     0,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-					 "%s: unable to set current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				current_directory_segment_index--;
+				goto on_error;
 			}
-			else if( last_used_path_segment_index >= 0 )
+			if( path_string_segment == NULL )
 			{
-				if( libcsplit_narrow_split_string_get_segment_by_index(
-				     path_split_string,
-				     last_used_path_segment_index,
-				     &last_used_path_string_segment,
-				     &last_used_path_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve last used path string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: missing path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( last_used_path_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing last used path string string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= last_used_path_string_segment_size;
-
+				goto on_error;
+			}
+			/* If the path is "" (empty) or "." (current) ignore the entry
+			 */
+			if( ( path_string_segment_size <= 1 )
+			 || ( ( path_string_segment_size == 2 )
+			  &&  ( path_string_segment[ 0 ] == '.' ) ) )
+			{
 				if( libcsplit_narrow_split_string_set_segment_by_index(
 				     path_split_string,
-				     last_used_path_segment_index,
+				     path_segment_index,
 				     NULL,
 				     0,
 				     error ) != 1 )
@@ -1508,16 +1453,81 @@ int libcpath_path_get_full_path(
 					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 					 "%s: unable to set path string segment: %d.",
 					 function,
-					 last_used_path_segment_index );
+					 path_segment_index );
 
 					goto on_error;
 				}
-				/* Find the previous path split value that contains a name
-				 */
-				while( last_used_path_segment_index > 0 )
+			}
+			/* If the path is ".." (parent) reverse the current path by one directory
+			 */
+			else if( ( path_string_segment_size == 3 )
+			      && ( path_string_segment[ 0 ] == '.' )
+			      && ( path_string_segment[ 1 ] == '.' ) )
+			{
+				if( ( current_directory_split_string != NULL )
+				 && ( last_used_path_segment_index == -1 ) )
 				{
-					last_used_path_segment_index--;
+					if( libcsplit_narrow_split_string_get_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     &current_directory_string_segment,
+					     &current_directory_string_segment_size,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+						 "%s: unable to retrieve current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
 
+						goto on_error;
+					}
+					if( current_directory_string_segment == NULL )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( current_directory_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= current_directory_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_narrow_split_string_set_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					current_directory_segment_index--;
+				}
+				else if( last_used_path_segment_index >= 0 )
+				{
 					if( libcsplit_narrow_split_string_get_segment_by_index(
 					     path_split_string,
 					     last_used_path_segment_index,
@@ -1535,93 +1545,115 @@ int libcpath_path_get_full_path(
 
 						goto on_error;
 					}
-					if( last_used_path_string_segment_size != 0 )
+					if( last_used_path_string_segment == NULL )
 					{
-						break;
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing last used path string string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( current_directory_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= last_used_path_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_narrow_split_string_set_segment_by_index(
+					     path_split_string,
+					     last_used_path_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set path string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Find the previous path split value that contains a name
+					 */
+					while( last_used_path_segment_index > 0 )
+					{
+						last_used_path_segment_index--;
+
+						if( libcsplit_narrow_split_string_get_segment_by_index(
+						     path_split_string,
+						     last_used_path_segment_index,
+						     &last_used_path_string_segment,
+						     &last_used_path_string_segment_size,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to retrieve last used path string segment: %d.",
+							 function,
+							 last_used_path_segment_index );
+
+							goto on_error;
+						}
+						if( last_used_path_string_segment_size != 0 )
+						{
+							break;
+						}
 					}
 				}
-			}
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
+				if( libcsplit_narrow_split_string_set_segment_by_index(
+				     path_split_string,
+				     path_segment_index,
+				     NULL,
+				     0,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path string segment: %d.",
+					 function,
+					 path_segment_index );
 
-				goto on_error;
+					goto on_error;
+				}
+			}
+			else
+			{
+				/* Add the size of the directory or file name and a directory separator
+				 * Note that the size includes the end of string character
+				 */
+				safe_full_path_size += path_string_segment_size;
+
+				last_used_path_segment_index = path_segment_index;
 			}
 		}
-		/* If the path is . ignore the entry
+		/* Use the size reserved of the last directory separator for
+		 * the directory separator after the path prefix.
 		 */
-		else if( ( path_string_segment_size == 2 )
-		      && ( path_string_segment[ 0 ] == '.' ) )
-		{
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		/* If the path is empty ignore the entry
-		 */
-		else if( path_string_segment_size <= 1 )
-		{
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		else
-		{
-			/* Add the size of the directory or file name and a directory separator
-			 * Note that the size includes the end of string character
-			 */
-			safe_full_path_size += path_string_segment_size;
-
-			last_used_path_segment_index = path_segment_index;
-		}
 	}
-	/* Note that the last path separator serves as the end of string
-	 */
+	safe_full_path_size += full_path_prefix_length + 1;
+
 	full_path_index = 0;
 
-	*full_path = narrow_string_allocate(
-	              safe_full_path_size );
+	safe_full_path = narrow_string_allocate(
+	                  safe_full_path_size );
 
-	if( *full_path == NULL )
+	if( safe_full_path == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -1633,7 +1665,7 @@ int libcpath_path_get_full_path(
 		goto on_error;
 	}
 	if( memory_set(
-	     *full_path,
+	     safe_full_path,
 	     0,
 	     sizeof( char ) * safe_full_path_size ) == NULL )
 	{
@@ -1646,8 +1678,6 @@ int libcpath_path_get_full_path(
 
 		goto on_error;
 	}
-	*full_path_size = safe_full_path_size;
-
 	if( path_type == LIBCPATH_TYPE_DEVICE )
 	{
 		full_path_prefix        = "\\\\.\\";
@@ -1658,8 +1688,19 @@ int libcpath_path_get_full_path(
 		full_path_prefix        = "\\\\?\\";
 		full_path_prefix_length = 4;
 	}
+	if( full_path_prefix_length > ( safe_full_path_size - full_path_index ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid full path size value out of bounds.",
+		 function );
+
+		goto on_error;
+	}
 	if( narrow_string_copy(
-	     &( ( *full_path )[ full_path_index ] ),
+	     &( safe_full_path[ full_path_index ] ),
 	     full_path_prefix,
 	     full_path_prefix_length ) == NULL )
 	{
@@ -1679,8 +1720,19 @@ int libcpath_path_get_full_path(
 	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
 	 || ( path_type == LIBCPATH_TYPE_UNC ) )
 	{
+		if( ( safe_full_path_size - full_path_index ) < 4 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid full path size value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
 		if( narrow_string_copy(
-		     &( ( *full_path )[ full_path_index ] ),
+		     &( safe_full_path[ full_path_index ] ),
 		     "UNC\\",
 		     4 ) == NULL )
 		{
@@ -1697,8 +1749,19 @@ int libcpath_path_get_full_path(
 	}
 	if( volume_name != NULL )
 	{
+		if( volume_name_length > ( safe_full_path_size - full_path_index ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid full path size value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
 		if( narrow_string_copy(
-		     &( ( *full_path )[ full_path_index ] ),
+		     &( safe_full_path[ full_path_index ] ),
 		     volume_name,
 		     volume_name_length ) == NULL )
 		{
@@ -1713,9 +1776,7 @@ int libcpath_path_get_full_path(
 		}
 		full_path_index += volume_name_length;
 
-		( *full_path )[ full_path_index ] = '\\';
-
-		full_path_index += 1;
+		safe_full_path[ full_path_index++ ] = '\\';
 	}
 	/* If the path is relative
 	 * add the current working directory elements
@@ -1758,10 +1819,27 @@ int libcpath_path_get_full_path(
 
 					goto on_error;
 				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( current_directory_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current working directory string segment: %d size value out of bounds.",
+					 function,
+					 current_directory_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = current_directory_string_segment_size - 1;
+
 				if( narrow_string_copy(
-				     &( ( *full_path )[ full_path_index ] ),
+				     &( safe_full_path[ full_path_index ] ),
 				     current_directory_string_segment,
-				     current_directory_string_segment_size - 1 ) == NULL )
+				     path_string_segment_length ) == NULL )
 				{
 					libcerror_error_set(
 					 error,
@@ -1773,85 +1851,104 @@ int libcpath_path_get_full_path(
 
 					goto on_error;
 				}
-				full_path_index += current_directory_string_segment_size - 1;
+				full_path_index += path_string_segment_length;
 
-				( *full_path )[ full_path_index ] = '\\';
-
-				full_path_index += 1;
+				safe_full_path[ full_path_index++ ] = '\\';
 			}
 		}
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_narrow_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
+		{
+			if( libcsplit_narrow_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
+
+				goto on_error;
+			}
+			if( path_string_segment_size != 0 )
+			{
+				if( path_string_segment == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+					 "%s: missing path string segment: %d.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( path_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current path string segment: %d size value out of bounds.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = path_string_segment_size - 1;
+
+				if( narrow_string_copy(
+				     &( safe_full_path[ full_path_index ] ),
+				     path_string_segment,
+				     path_string_segment_length ) == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path split value: %d in full path.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				full_path_index += path_string_segment_length;
+
+				safe_full_path[ full_path_index++ ] = '\\';
+			}
+		}
+	}
+	safe_full_path[ full_path_index - 1 ] = 0;
+
+	if( path_split_string != NULL )
+	{
+		if( libcsplit_narrow_split_string_free(
+		     &path_split_string,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free path split string.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment_size != 0 )
-		{
-			if( path_string_segment == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-				 "%s: missing path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			if( narrow_string_copy(
-			     &( ( *full_path )[ full_path_index ] ),
-			     path_string_segment,
-			     path_string_segment_size - 1 ) == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path split value: %d in full path.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			full_path_index += path_string_segment_size - 1;
-
-			( *full_path )[ full_path_index ] = '\\';
-
-			full_path_index += 1;
-		}
-	}
-	( *full_path )[ full_path_index - 1 ] = 0;
-
-	if( libcsplit_narrow_split_string_free(
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free path split string.",
-		 function );
-
-		goto on_error;
 	}
 	if( current_directory_split_string != NULL )
 	{
@@ -1874,18 +1971,17 @@ int libcpath_path_get_full_path(
 		memory_free(
 		 current_directory );
 	}
+	*full_path      = safe_full_path;
+	*full_path_size = safe_full_path_size;
+
 	return( 1 );
 
 on_error:
-	if( *full_path != NULL )
+	if( safe_full_path != NULL )
 	{
 		memory_free(
-		 *full_path );
-
-		*full_path = NULL;
+		 safe_full_path );
 	}
-	*full_path_size = 0;
-
 	if( path_split_string != NULL )
 	{
 		libcsplit_narrow_split_string_free(
@@ -1918,7 +2014,7 @@ on_error:
  * /../home/user/file.txt
  * user/../user/file.txt
  *
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_full_path(
      const char *path,
@@ -1933,12 +2029,17 @@ int libcpath_path_get_full_path(
 	char *current_directory_string_segment                          = NULL;
 	char *last_used_path_string_segment                             = NULL;
 	char *path_string_segment                                       = NULL;
+	char *safe_full_path                                            = NULL;
 	static char *function                                           = "libcpath_path_get_full_path";
+	size_t current_directory_index                                  = 0;
 	size_t current_directory_length                                 = 0;
 	size_t current_directory_size                                   = 0;
 	size_t current_directory_string_segment_size                    = 0;
 	size_t full_path_index                                          = 0;
+	size_t full_path_prefix_length                                  = 0;
 	size_t last_used_path_string_segment_size                       = 0;
+	size_t path_index                                               = 0;
+	size_t path_string_segment_length                               = 0;
 	size_t path_string_segment_size                                 = 0;
 	size_t safe_full_path_size                                      = 0;
 	uint8_t path_type                                               = LIBCPATH_TYPE_RELATIVE;
@@ -1959,24 +2060,19 @@ int libcpath_path_get_full_path(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+#if defined( __MINGW32__ )
+	if( ( path_length < 2 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+#else
+	if( ( path_length < 1 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+#endif
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2014,11 +2110,30 @@ int libcpath_path_get_full_path(
 
 		return( -1 );
 	}
-	if( path[ 0 ] == '/' )
+	/* Determine the full path size
+	 */
+#if defined( __MINGW32__ )
+	if( path[ 1 ] == ':' )
+	{
+		path_index = 2;
+	}
+	current_directory_index = 3;
+#endif
+	full_path_prefix_length = current_directory_index;
+
+	if( path[ path_index ] == LIBCPATH_SEPARATOR )
 	{
 		path_type = LIBCPATH_TYPE_ABSOLUTE;
+
+#if !defined( __MINGW32__ )
+		/* If the path is absolute
+		 * a directory separator
+		 */
+		full_path_prefix_length += 1;
+#endif
 	}
-	else
+	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
+	 || ( path_index != current_directory_index ) )
 	{
 		if( libcpath_path_get_current_working_directory(
 		     &current_directory,
@@ -2034,60 +2149,6 @@ int libcpath_path_get_full_path(
 
 			goto on_error;
 		}
-	}
-	if( current_directory != NULL )
-	{
-		current_directory_length = narrow_string_length(
-		                            current_directory );
-
-		if( libcsplit_narrow_string_split(
-		     current_directory,
-		     current_directory_length + 1,
-		     '/',
-		     &current_directory_split_string,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to split current working directory.",
-			 function );
-
-			goto on_error;
-		}
-	}
-	if( libcsplit_narrow_string_split(
-	     path,
-	     path_length + 1,
-	     '/',
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to split path.",
-		 function );
-
-		goto on_error;
-	}
-	/* Determine the full path size
-	 */
-	/* If the path is absolute
-	 * a directory separator
-	 */
-	if( path_type == LIBCPATH_TYPE_ABSOLUTE )
-	{
-		safe_full_path_size = 1;
-	}
-	/* If the path is relative
-	 * add the size of the current working directory
-	 * a directory separator, if necessary
-	 */
-	else if( path_type == LIBCPATH_TYPE_RELATIVE )
-	{
 		if( current_directory == NULL )
 		{
 			libcerror_error_set(
@@ -2101,16 +2162,40 @@ int libcpath_path_get_full_path(
 		}
 		/* We need to use the length here since current_directory_size will be PATH_MAX
 		 */
-		safe_full_path_size = current_directory_length;
+		current_directory_length = narrow_string_length(
+		                            current_directory );
 
-		if( ( current_directory_length >= 1 )
-		 && ( current_directory[ current_directory_length - 1 ] != '/' ) )
+		if( current_directory_index > current_directory_length )
 		{
-			safe_full_path_size++;
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid current working directory length value out of bounds.",
+			 function );
+
+			goto on_error;
 		}
+		current_directory_length -= current_directory_index;
 	}
-	if( current_directory_split_string != NULL )
+	if( path_type == LIBCPATH_TYPE_RELATIVE )
 	{
+		if( libcsplit_narrow_string_split(
+		     &( current_directory[ current_directory_index ] ),
+		     current_directory_length + 1,
+		     LIBCPATH_SEPARATOR,
+		     &current_directory_split_string,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to split current working directory.",
+			 function );
+
+			goto on_error;
+		}
 		if( libcsplit_narrow_split_string_get_number_of_segments(
 		     current_directory_split_string,
 		     &current_directory_number_of_segments,
@@ -2126,155 +2211,104 @@ int libcpath_path_get_full_path(
 			goto on_error;
 		}
 		current_directory_segment_index = current_directory_number_of_segments - 1;
+
+		/* If the path is relative
+		 * add the size of the current working directory
+		 * a directory separator, if necessary
+		 */
+		safe_full_path_size = current_directory_length;
+
+		if( ( current_directory_length >= 1 )
+		 && ( current_directory[ current_directory_length - 1 ] != LIBCPATH_SEPARATOR ) )
+		{
+			safe_full_path_size++;
+		}
 	}
-	if( libcsplit_narrow_split_string_get_number_of_segments(
-	     path_split_string,
-	     &path_number_of_segments,
+	if( path_index > path_length )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
+		 function );
+
+		goto on_error;
+	}
+	if( libcsplit_narrow_string_split(
+	     &( path[ path_index ] ),
+	     ( path_length - path_index ) + 1,
+	     LIBCPATH_SEPARATOR,
+	     &path_split_string,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve number of path string segments.",
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to split path.",
 		 function );
 
 		goto on_error;
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_narrow_split_string_get_segment_by_index(
+		if( libcsplit_narrow_split_string_get_number_of_segments(
 		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		     &path_number_of_segments,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 "%s: unable to retrieve number of path string segments.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment == NULL )
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: missing path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		/* If the path is .. reverse the current path by one directory
-		 */
-		if( ( path_string_segment_size == 3 )
-		 && ( path_string_segment[ 0 ] == '.' )
-		 && ( path_string_segment[ 1 ] == '.' ) )
-		{
-			if( ( current_directory_split_string != NULL )
-			 && ( last_used_path_segment_index == -1 ) )
+			if( libcsplit_narrow_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
 			{
-				if( libcsplit_narrow_split_string_get_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     &current_directory_string_segment,
-				     &current_directory_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( current_directory_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= current_directory_string_segment_size;
-
-				if( libcsplit_narrow_split_string_set_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     NULL,
-				     0,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-					 "%s: unable to set current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				current_directory_segment_index--;
+				goto on_error;
 			}
-			else if( last_used_path_segment_index >= 0 )
+			if( path_string_segment == NULL )
 			{
-				if( libcsplit_narrow_split_string_get_segment_by_index(
-				     path_split_string,
-				     last_used_path_segment_index,
-				     &last_used_path_string_segment,
-				     &last_used_path_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve last used path string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: missing path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( last_used_path_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing last used path string string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= last_used_path_string_segment_size;
-
+				goto on_error;
+			}
+			/* If the path is "" (empty) or "." (current) ignore the entry
+			 */
+			if( ( path_string_segment_size <= 1 )
+			 || ( ( path_string_segment_size == 2 )
+			  &&  ( path_string_segment[ 0 ] == '.' ) ) )
+			{
 				if( libcsplit_narrow_split_string_set_segment_by_index(
 				     path_split_string,
-				     last_used_path_segment_index,
+				     path_segment_index,
 				     NULL,
 				     0,
 				     error ) != 1 )
@@ -2285,16 +2319,81 @@ int libcpath_path_get_full_path(
 					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 					 "%s: unable to set path string segment: %d.",
 					 function,
-					 last_used_path_segment_index );
+					 path_segment_index );
 
 					goto on_error;
 				}
-				/* Find the previous path split value that contains a name
-				 */
-				while( last_used_path_segment_index > 0 )
+			}
+			/* If the path is ".." (parent) reverse the current path by one directory
+			 */
+			else if( ( path_string_segment_size == 3 )
+			      && ( path_string_segment[ 0 ] == '.' )
+			      && ( path_string_segment[ 1 ] == '.' ) )
+			{
+				if( ( current_directory_split_string != NULL )
+				 && ( last_used_path_segment_index == -1 ) )
 				{
-					last_used_path_segment_index--;
+					if( libcsplit_narrow_split_string_get_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     &current_directory_string_segment,
+					     &current_directory_string_segment_size,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+						 "%s: unable to retrieve current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
 
+						goto on_error;
+					}
+					if( current_directory_string_segment == NULL )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( current_directory_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= current_directory_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_narrow_split_string_set_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					current_directory_segment_index--;
+				}
+				else if( last_used_path_segment_index >= 0 )
+				{
 					if( libcsplit_narrow_split_string_get_segment_by_index(
 					     path_split_string,
 					     last_used_path_segment_index,
@@ -2312,93 +2411,121 @@ int libcpath_path_get_full_path(
 
 						goto on_error;
 					}
-					if( last_used_path_string_segment_size != 0 )
+					if( last_used_path_string_segment == NULL )
 					{
-						break;
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing last used path string string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( last_used_path_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= last_used_path_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_narrow_split_string_set_segment_by_index(
+					     path_split_string,
+					     last_used_path_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set path string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Find the previous path split value that contains a name
+					 */
+					while( last_used_path_segment_index > 0 )
+					{
+						last_used_path_segment_index--;
+
+						if( libcsplit_narrow_split_string_get_segment_by_index(
+						     path_split_string,
+						     last_used_path_segment_index,
+						     &last_used_path_string_segment,
+						     &last_used_path_string_segment_size,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to retrieve last used path string segment: %d.",
+							 function,
+							 last_used_path_segment_index );
+
+							goto on_error;
+						}
+						if( last_used_path_string_segment_size != 0 )
+						{
+							break;
+						}
 					}
 				}
-			}
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
+				if( libcsplit_narrow_split_string_set_segment_by_index(
+				     path_split_string,
+				     path_segment_index,
+				     NULL,
+				     0,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path string segment: %d.",
+					 function,
+					 path_segment_index );
 
-				goto on_error;
+					goto on_error;
+				}
+			}
+			else
+			{
+				/* Add the size of the directory or file name and a directory separator
+				 * Note that the size includes the end of string character
+				 */
+				safe_full_path_size += path_string_segment_size;
+
+				last_used_path_segment_index = path_segment_index;
 			}
 		}
-		/* If the path is . ignore the entry
-		 */
-		else if( ( path_string_segment_size == 2 )
-		      && ( path_string_segment[ 0 ] == '.' ) )
+#if defined( __MINGW32__ )
+		if( ( safe_full_path_size > 0 )
+		 && ( path_number_of_segments > 1 ) )
+#else
+		if( safe_full_path_size > 0 )
+#endif
 		{
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		/* If the path is empty ignore the entry
-		 */
-		else if( path_string_segment_size <= 1 )
-		{
-			if( libcsplit_narrow_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		else
-		{
-			/* Add the size of the directory or file name and a directory separator
-			 * Note that the size includes the end of string character
+			/* Remove the size reserved of the last directory separator
 			 */
-			safe_full_path_size += path_string_segment_size;
-
-			last_used_path_segment_index = path_segment_index;
+			safe_full_path_size -= 1;
 		}
 	}
-	/* Note that the last path separator serves as the end of string
-	 */
-	full_path_index = 0;
+	safe_full_path_size += full_path_prefix_length + 1;
 
-	*full_path = narrow_string_allocate(
-	              safe_full_path_size );
+	safe_full_path = narrow_string_allocate(
+	                  safe_full_path_size );
 
-	if( *full_path == NULL )
+	if( safe_full_path == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -2410,7 +2537,7 @@ int libcpath_path_get_full_path(
 		goto on_error;
 	}
 	if( memory_set(
-	     *full_path,
+	     safe_full_path,
 	     0,
 	     sizeof( char ) * safe_full_path_size ) == NULL )
 	{
@@ -2423,19 +2550,29 @@ int libcpath_path_get_full_path(
 
 		goto on_error;
 	}
-	*full_path_size = safe_full_path_size;
+	full_path_index = 0;
 
+#if defined( __MINGW32__ )
+	if( path_index == 2 )
+	{
+		safe_full_path[ full_path_index++ ] = path[ 0 ];
+	}
+	else
+	{
+		safe_full_path[ full_path_index++ ] = current_directory[ 0 ];
+	}
+	safe_full_path[ full_path_index++ ] = ':';
+	safe_full_path[ full_path_index++ ] = LIBCPATH_SEPARATOR;
+#else
 	if( path_type == LIBCPATH_TYPE_ABSOLUTE )
 	{
-		( *full_path )[ full_path_index ] = '/';
-
-		full_path_index += 1;
+		safe_full_path[ full_path_index++ ] = LIBCPATH_SEPARATOR;
 	}
+#endif
 	/* If the path is relative
 	 * add the current working directory elements
 	 */
-	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
-	 && ( current_directory_split_string != NULL ) )
+	if( current_directory_split_string != NULL )
 	{
 		for( current_directory_segment_index = 0;
 		     current_directory_segment_index < current_directory_number_of_segments;
@@ -2472,10 +2609,27 @@ int libcpath_path_get_full_path(
 
 					goto on_error;
 				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( current_directory_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current working directory string segment: %d size value out of bounds.",
+					 function,
+					 current_directory_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = current_directory_string_segment_size - 1;
+
 				if( narrow_string_copy(
-				     &( ( *full_path )[ full_path_index ] ),
+				     &( safe_full_path[ full_path_index ] ),
 				     current_directory_string_segment,
-				     current_directory_string_segment_size - 1 ) == NULL )
+				     path_string_segment_length ) == NULL )
 				{
 					libcerror_error_set(
 					 error,
@@ -2487,85 +2641,104 @@ int libcpath_path_get_full_path(
 
 					goto on_error;
 				}
-				full_path_index += current_directory_string_segment_size - 1;
+				full_path_index += path_string_segment_length;
 
-				( *full_path )[ full_path_index ] = '/';
-
-				full_path_index += 1;
+				safe_full_path[ full_path_index++ ] = LIBCPATH_SEPARATOR;
 			}
 		}
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_narrow_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
+		{
+			if( libcsplit_narrow_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
+
+				goto on_error;
+			}
+			if( path_string_segment_size != 0 )
+			{
+				if( path_string_segment == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+					 "%s: missing path string segment: %d.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( path_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current path string segment: %d size value out of bounds.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = path_string_segment_size - 1;
+
+				if( narrow_string_copy(
+				     &( safe_full_path[ full_path_index ] ),
+				     path_string_segment,
+				     path_string_segment_length ) == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path split value: %d in full path.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				full_path_index += path_string_segment_length;
+
+				safe_full_path[ full_path_index++ ] = LIBCPATH_SEPARATOR;
+			}
+		}
+	}
+	safe_full_path[ full_path_index - 1 ] = 0;
+
+	if( path_split_string != NULL )
+	{
+		if( libcsplit_narrow_split_string_free(
+		     &path_split_string,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free path split string.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment_size != 0 )
-		{
-			if( path_string_segment == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-				 "%s: missing path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			if( narrow_string_copy(
-			     &( ( *full_path )[ full_path_index ] ),
-			     path_string_segment,
-			     path_string_segment_size - 1 ) == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path split value: %d in full path.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			full_path_index += path_string_segment_size - 1;
-
-			( *full_path )[ full_path_index ] = '/';
-
-			full_path_index += 1;
-		}
-	}
-	( *full_path )[ full_path_index - 1 ] = 0;
-
-	if( libcsplit_narrow_split_string_free(
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free path split string.",
-		 function );
-
-		goto on_error;
 	}
 	if( current_directory_split_string != NULL )
 	{
@@ -2588,18 +2761,17 @@ int libcpath_path_get_full_path(
 		memory_free(
 		 current_directory );
 	}
+	*full_path      = safe_full_path;
+	*full_path_size = safe_full_path_size;
+
 	return( 1 );
 
 on_error:
-	if( *full_path != NULL )
+	if( safe_full_path != NULL )
 	{
 		memory_free(
-		 *full_path );
-
-		*full_path = NULL;
+		 safe_full_path );
 	}
-	*full_path_size = 0;
-
 	if( path_split_string != NULL )
 	{
 		libcsplit_narrow_split_string_free(
@@ -2836,24 +3008,14 @@ int libcpath_path_get_sanitized_filename(
 
 		return( -1 );
 	}
-	if( filename_length == 0 )
+	if( ( filename_length == 0 )
+	 || ( filename_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid filename length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( filename_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid filename length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid filename length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -3030,24 +3192,14 @@ int libcpath_path_get_sanitized_path(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -3132,7 +3284,7 @@ int libcpath_path_get_sanitized_path(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: last path segment separator value out of bounds.",
+		 "%s: invalid last path segment separator value out of bounds.",
 		 function );
 
 		goto on_error;
@@ -3191,6 +3343,17 @@ int libcpath_path_get_sanitized_path(
 
 			goto on_error;
 		}
+	}
+	if( sanitized_path_index >= safe_sanitized_path_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid sanitized path index value out of bounds.",
+		 function );
+
+		goto on_error;
 	}
 	safe_sanitized_path[ sanitized_path_index ] = 0;
 
@@ -3461,7 +3624,7 @@ int libcpath_path_make_directory(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	if( libcpath_CreateDirectoryA(
 	     directory_name,
 	     NULL ) == 0 )
@@ -3509,9 +3672,14 @@ int libcpath_path_make_directory(
 
 		return( -1 );
 	}
+#if defined( __MINGW32__ ) || defined( _MSC_VER )
+	if( mkdir(
+	     directory_name ) != 0 )
+#else
 	if( mkdir(
 	     directory_name,
 	     0755 ) != 0 )
+#endif
 	{
 		libcerror_system_set_error(
 		 error,
@@ -3606,7 +3774,7 @@ int libcpath_path_change_directory_wide(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	if( libcpath_SetCurrentDirectoryW(
 	     directory_name ) == 0 )
 #else
@@ -3805,8 +3973,10 @@ int libcpath_path_get_current_working_directory_wide(
      libcerror_error_t **error )
 {
 	static char *function                     = "libcpath_path_get_current_working_directory_wide";
-	DWORD safe_current_working_directory_size = 0;
+	wchar_t *safe_current_working_directory   = NULL;
 	DWORD error_code                          = 0;
+	DWORD result                              = 0;
+	DWORD safe_current_working_directory_size = 0;
 
 	if( current_working_directory == NULL )
 	{
@@ -3841,7 +4011,7 @@ int libcpath_path_get_current_working_directory_wide(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	safe_current_working_directory_size = libcpath_GetCurrentDirectoryW(
 	                                       0,
 	                                       NULL );
@@ -3867,17 +4037,15 @@ int libcpath_path_get_current_working_directory_wide(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: current working directory size value out of bounds.",
+		 "%s: invalid current working directory size value out of bounds.",
 		 function );
 
 		goto on_error;
 	}
-	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+	safe_current_working_directory = wide_string_allocate(
+	                                  safe_current_working_directory_size );
 
-	*current_working_directory = wide_string_allocate(
-	                              *current_working_directory_size );
-
-	if( *current_working_directory == NULL )
+	if( safe_current_working_directory == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -3889,9 +4057,9 @@ int libcpath_path_get_current_working_directory_wide(
 		goto on_error;
 	}
 	if( memory_set(
-	     *current_working_directory,
+	     safe_current_working_directory,
 	     0,
-	     sizeof( wchar_t ) * *current_working_directory_size ) == NULL )
+	     sizeof( wchar_t ) * safe_current_working_directory_size ) == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -3902,15 +4070,19 @@ int libcpath_path_get_current_working_directory_wide(
 
 		goto on_error;
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
-	if( libcpath_GetCurrentDirectoryW(
-	     safe_current_working_directory_size,
-	     *current_working_directory ) != ( safe_current_working_directory_size - 1 ) )
+#if WINVER <= 0x0500
+	result = libcpath_GetCurrentDirectoryW(
+	          safe_current_working_directory_size,
+	          safe_current_working_directory )
 #else
-	if( GetCurrentDirectoryW(
-	     safe_current_working_directory_size,
-	     *current_working_directory ) != ( safe_current_working_directory_size - 1 ) )
+	result = GetCurrentDirectoryW(
+	          safe_current_working_directory_size,
+	          safe_current_working_directory );
 #endif
+	/* Note that safe_current_working_directory_size can be larger than result
+	 */
+	if( ( result == 0 )
+	 || ( result > safe_current_working_directory_size ) )
 	{
 		error_code = GetLastError();
 
@@ -3924,18 +4096,17 @@ int libcpath_path_get_current_working_directory_wide(
 
 		goto on_error;
 	}
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+
 	return( 1 );
 
 on_error:
-	if( *current_working_directory != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
+		 safe_current_working_directory );
 	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -3951,8 +4122,10 @@ int libcpath_path_get_current_working_directory_wide(
      libcerror_error_t **error )
 {
 	static char *function                          = "libcpath_path_get_current_working_directory_wide";
+	wchar_t *safe_current_working_directory        = NULL;
 	char *narrow_current_working_directory         = 0;
 	size_t narrow_current_working_directory_length = 0;
+	size_t safe_current_working_directory_size     = 0;
 
 	if( current_working_directory == NULL )
 	{
@@ -4024,7 +4197,7 @@ int libcpath_path_get_current_working_directory_wide(
 	if( libcpath_system_string_size_from_narrow_string(
 	     narrow_current_working_directory,
 	     narrow_current_working_directory_length + 1,
-	     current_working_directory_size,
+	     &safe_current_working_directory_size,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -4036,10 +4209,10 @@ int libcpath_path_get_current_working_directory_wide(
 
 		return( -1 );
 	}
-	*current_working_directory = wide_string_allocate(
-	                              *current_working_directory_size );
+	safe_current_working_directory = wide_string_allocate(
+	                                  safe_current_working_directory_size );
 
-	if( *current_working_directory == NULL )
+	if( safe_current_working_directory == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -4051,9 +4224,9 @@ int libcpath_path_get_current_working_directory_wide(
 		goto on_error;
 	}
 	if( memory_set(
-	     *current_working_directory,
+	     safe_current_working_directory,
 	     0,
-	     sizeof( wchar_t ) * *current_working_directory_size ) == NULL )
+	     sizeof( wchar_t ) * safe_current_working_directory_size ) == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -4067,8 +4240,8 @@ int libcpath_path_get_current_working_directory_wide(
 	if( libcpath_system_string_copy_to_wide_string(
 	     narrow_current_working_directory,
 	     narrow_current_working_directory_length + 1,
-	     *current_working_directory,
-	     *current_working_directory_size,
+	     safe_current_working_directory,
+	     safe_current_working_directory_size,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -4083,6 +4256,9 @@ int libcpath_path_get_current_working_directory_wide(
 	memory_free(
 	 narrow_current_working_directory );
 
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = safe_current_working_directory_size;
+
 	return( 1 );
 
 on_error:
@@ -4091,15 +4267,11 @@ on_error:
 		memory_free(
 		 narrow_current_working_directory );
 	}
-	if( *current_working_directory != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
+		 safe_current_working_directory );
 	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -4107,10 +4279,60 @@ on_error:
 #error Missing get current working directory function
 #endif
 
+#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+
+/* Cross Windows safe version of GetFullPathNameW
+ * Returns the number of characters in the current directory string or 0 on error
+ */
+DWORD libcpath_GetFullPathNameW(
+       LPCWSTR filename,
+       DWORD  buffer_size,
+       LPWSTR  buffer,
+       LPWSTR  *file_part )
+{
+	FARPROC function       = NULL;
+	HMODULE library_handle = NULL;
+	DWORD result           = 0;
+
+	library_handle = LoadLibrary(
+	                  _SYSTEM_STRING( "kernel32.dll" ) );
+
+	if( library_handle == NULL )
+	{
+		return( 0 );
+	}
+	function = GetProcAddress(
+		    library_handle,
+		    (LPCSTR) "GetFullPathNameW" );
+
+	if( function != NULL )
+	{
+		result = function(
+			  filename,
+			  buffer_size,
+			  buffer,
+			  file_part );
+	}
+	/* This call should be after using the function
+	 * in most cases kernel32.dll will still be available after free
+	 */
+	if( FreeLibrary(
+	     library_handle ) != TRUE )
+	{
+		libcpath_CloseHandle(
+		 library_handle );
+
+		return( 0 );
+	}
+	return( result );
+}
+
+#endif /* defined( WINAPI ) && ( WINVER <= 0x0500 ) */
+
 #if defined( WINAPI )
 
 /* Determines the path type
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_path_type_wide(
      const wchar_t *path,
@@ -4131,24 +4353,14 @@ int libcpath_path_get_path_type_wide(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -4224,7 +4436,7 @@ int libcpath_path_get_path_type_wide(
 }
 
 /* Determines the volume name
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_volume_name_wide(
      const wchar_t *path,
@@ -4250,24 +4462,14 @@ int libcpath_path_get_volume_name_wide(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -4455,12 +4657,35 @@ int libcpath_path_get_current_working_directory_by_volume_wide(
      size_t *current_working_directory_size,
      libcerror_error_t **error )
 {
-	wchar_t *change_volume_name                  = NULL;
-	wchar_t *current_volume_working_directory    = NULL;
-	static char *function                        = "libcpath_path_get_current_working_directory_by_volume_wide";
-	size_t current_volume_working_directory_size = 0;
-	int result                                   = 1;
+	static char *function                     = "libcpath_path_get_current_working_directory_by_volume_wide";
+	wchar_t *safe_current_working_directory   = NULL;
+	DWORD error_code                          = 0;
+	DWORD result                              = 0;
+	DWORD safe_current_working_directory_size = 0;
 
+	if( volume_name == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid volume name.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( volume_name_length == 0 )
+	 || ( volume_name_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid volume name length value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
 	if( current_working_directory == NULL )
 	{
 		libcerror_error_set(
@@ -4468,6 +4693,17 @@ int libcpath_path_get_current_working_directory_by_volume_wide(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid current working directory.",
+		 function );
+
+		return( -1 );
+	}
+	if( *current_working_directory != NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
+		 "%s: invalid current working directory value already set.",
 		 function );
 
 		return( -1 );
@@ -4483,143 +4719,110 @@ int libcpath_path_get_current_working_directory_by_volume_wide(
 
 		return( -1 );
 	}
-	/* If the path contains a volume name switch to that
-	 * volume to determine the current directory
-	 */
-	if( volume_name != NULL )
-	{
-		if( volume_name_length > (size_t) ( SSIZE_MAX - 1 ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-			 "%s: invalid volume name length value exceeds maximum.",
-			 function );
-
-			goto on_error;
-		}
-		if( libcpath_path_get_current_working_directory_wide(
-		     &current_volume_working_directory,
-		     &current_volume_working_directory_size,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve current volume working directory.",
-			 function );
-
-			goto on_error;
-		}
-		change_volume_name = wide_string_allocate(
-		                      volume_name_length + 1 );
-
-		if( change_volume_name == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-			 "%s: unable to create change volume name.",
-			 function );
-
-			goto on_error;
-		}
-		if( wide_string_copy(
-		     change_volume_name,
-		     volume_name,
-		     volume_name_length ) == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
-			 "%s: unable to set change volume name.",
-			 function );
-
-			goto on_error;
-		}
-		change_volume_name[ volume_name_length ] = 0;
-
-		if( libcpath_path_change_directory_wide(
-		     change_volume_name,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to change current working directory.",
-			 function );
-
-			goto on_error;
-		}
-		memory_free(
-		 change_volume_name );
-
-		change_volume_name = NULL;
-	}
-	if( libcpath_path_get_current_working_directory_wide(
-	     current_working_directory,
-	     current_working_directory_size,
-	     error ) != 1 )
+#if WINVER <= 0x0500
+	safe_current_working_directory_size = libcpath_GetFullPathNameW(
+	                                       volume_name,
+	                                       0,
+	                                       NULL,
+	                                       NULL );
+#else
+	safe_current_working_directory_size = GetFullPathNameW(
+	                                       volume_name,
+	                                       0,
+	                                       NULL,
+	                                       NULL );
+#endif
+	if( safe_current_working_directory_size == 0 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve current directory.",
+		 "%s: unable to retrieve current working directory size.",
 		 function );
 
-		/* Make sure the current working directory has been changed
-		 * back to its original value
-		 */
-		result = -1;
+		goto on_error;
 	}
-	if( current_volume_working_directory != NULL )
+	if( (size_t) safe_current_working_directory_size > (size_t) SSIZE_MAX )
 	{
-		if( libcpath_path_change_directory_wide(
-		     current_volume_working_directory,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to change current working directory.",
-			 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid current working directory size value out of bounds.",
+		 function );
 
-			goto on_error;
-		}
-		memory_free(
-		 current_volume_working_directory );
-
-		current_volume_working_directory = NULL;
+		goto on_error;
 	}
-	return( result );
+	safe_current_working_directory = wide_string_allocate(
+	                                  safe_current_working_directory_size );
+
+	if( safe_current_working_directory == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create current working directory.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_set(
+	     safe_current_working_directory,
+	     0,
+	     sizeof( wchar_t ) * safe_current_working_directory_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear current working directory.",
+		 function );
+
+		goto on_error;
+	}
+#if WINVER <= 0x0500
+	result = libcpath_GetFullPathNameW(
+	          volume_name,
+	          safe_current_working_directory_size,
+	          safe_current_working_directory,
+	          NULL );
+#else
+	result = GetFullPathNameW(
+	          volume_name,
+	          safe_current_working_directory_size,
+	          safe_current_working_directory,
+	          NULL );
+#endif
+	/* Note that safe_current_working_directory_size can be larger than result
+	 */
+	if( ( result == 0 )
+	 || ( result > safe_current_working_directory_size ) )
+	{
+		error_code = GetLastError();
+
+		libcerror_system_set_error(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 error_code,
+		 "%s: unable to retrieve current working directory.",
+		 function );
+
+		goto on_error;
+	}
+	*current_working_directory      = safe_current_working_directory;
+	*current_working_directory_size = (size_t) safe_current_working_directory_size;
+
+	return( 1 );
 
 on_error:
-	if( change_volume_name != NULL )
+	if( safe_current_working_directory != NULL )
 	{
 		memory_free(
-		 change_volume_name );
+		 safe_current_working_directory );
 	}
-	if( current_volume_working_directory != NULL )
-	{
-		memory_free(
-		 current_volume_working_directory );
-	}
-	if( *current_working_directory != NULL )
-	{
-		memory_free(
-		 *current_working_directory );
-
-		*current_working_directory = NULL;
-	}
-	*current_working_directory_size = 0;
-
 	return( -1 );
 }
 
@@ -4643,7 +4846,7 @@ on_error:
  * Volume 'relative' path:	C:directory\file.txt
  * UNC path:			\\server\share\directory\file.txt
  *
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_full_path_wide(
      const wchar_t *path,
@@ -4659,6 +4862,7 @@ int libcpath_path_get_full_path_wide(
 	wchar_t *full_path_prefix                                     = NULL;
 	wchar_t *last_used_path_string_segment                        = NULL;
 	wchar_t *path_string_segment                                  = NULL;
+	wchar_t *safe_full_path                                       = NULL;
 	wchar_t *volume_name                                          = NULL;
 	static char *function                                         = "libcpath_path_get_full_path_wide";
 	size_t current_directory_length                               = 0;
@@ -4669,6 +4873,7 @@ int libcpath_path_get_full_path_wide(
 	size_t full_path_prefix_length                                = 0;
 	size_t last_used_path_string_segment_size                     = 0;
 	size_t path_directory_name_index                              = 0;
+	size_t path_string_segment_length                             = 0;
 	size_t path_string_segment_size                               = 0;
 	size_t safe_full_path_size                                    = 0;
 	size_t volume_name_length                                     = 0;
@@ -4678,6 +4883,7 @@ int libcpath_path_get_full_path_wide(
 	int last_used_path_segment_index                              = -1;
 	int path_number_of_segments                                   = 0;
 	int path_segment_index                                        = 0;
+	int result                                                    = 0;
 
 	if( path == NULL )
 	{
@@ -4690,24 +4896,14 @@ int libcpath_path_get_full_path_wide(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -4785,41 +4981,72 @@ int libcpath_path_get_full_path_wide(
 	 && ( path_type != LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
 	 && ( path_type != LIBCPATH_TYPE_UNC ) )
 	{
-		if( libcpath_path_get_current_working_directory_by_volume_wide(
-		     volume_name,
-		     volume_name_length,
-		     &current_directory,
-		     &current_directory_size,
-		     error ) != 1 )
+		if( volume_name == NULL )
+		{
+			result = libcpath_path_get_current_working_directory_wide(
+			          &current_directory,
+			          &current_directory_size,
+			          error );
+		}
+		else
+		{
+			result = libcpath_path_get_current_working_directory_by_volume_wide(
+			          volume_name,
+			          volume_name_length,
+			          &current_directory,
+			          &current_directory_size,
+			          error );
+		}
+		if( result != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve current working directory by volume.",
+			 "%s: unable to retrieve current working directory.",
 			 function );
 
 			goto on_error;
 		}
-		/* Determine the volume name using the current working directory if necessary
+		if( volume_name == NULL )
+		{
+			/* Determine the volume name using the current working directory if necessary
+			 */
+			if( libcpath_path_get_volume_name_wide(
+			     current_directory,
+			     current_directory_size - 1,
+			     &volume_name,
+			     &volume_name_length,
+			     &current_directory_name_index,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to determine volume name from current working directory.",
+				 function );
+
+				goto on_error;
+			}
+		}
+	}
+	/* The full path prefix consists of "\\?\" or "\\.\"
+	 */
+	full_path_prefix_length = 4;
+
+	if( volume_name != NULL )
+	{
+		/* Add the volume or device name
 		 */
-		if( libcpath_path_get_volume_name_wide(
-		     current_directory,
-		     current_directory_size - 1,
-		     &volume_name,
-		     &volume_name_length,
-		     &current_directory_name_index,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to determine volume name from current working directory.",
-			 function );
-
-			goto on_error;
-		}
+		full_path_prefix_length += volume_name_length;
+	}
+	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
+	 || ( path_type == LIBCPATH_TYPE_UNC ) )
+	{
+		/* Add the "UNC\" prefix
+		 */
+		full_path_prefix_length += 4;
 	}
 	if( ( current_directory != NULL )
 	 && ( current_directory_name_index < current_directory_size ) )
@@ -4843,6 +5070,36 @@ int libcpath_path_get_full_path_wide(
 
 			goto on_error;
 		}
+		if( libcsplit_wide_split_string_get_number_of_segments(
+		     current_directory_split_string,
+		     &current_directory_number_of_segments,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve number of current working directory string segments.",
+			 function );
+
+			goto on_error;
+		}
+		current_directory_segment_index = current_directory_number_of_segments - 1;
+
+		if( path_type == LIBCPATH_TYPE_RELATIVE )
+		{
+			/* If the path is relative
+			 * add the size of the current working directory
+			 * a directory separator, if necessary
+			 */
+			safe_full_path_size += ( current_directory_size - ( current_directory_name_index + 1 ) );
+
+			if( ( current_directory_size >= 2 )
+			 && ( current_directory[ current_directory_size - 2 ] != (wchar_t) '\\' ) )
+			{
+				safe_full_path_size += 1;
+			}
+		}
 	}
 	if( libcsplit_wide_string_split(
 	     &( path[ path_directory_name_index ] ),
@@ -4860,210 +5117,64 @@ int libcpath_path_get_full_path_wide(
 
 		goto on_error;
 	}
-	/* The size of the full path consists of:
-	 * the size of the prefix (\\?\ or \\.\)
-	 * the length of the volume name
-	 * a directory separator
-	 */
-	safe_full_path_size = 4;
-
-	/* If the path contains a volume name
-	 * the length of the volume name
-	 * a directory separator
-	 */
-	if( volume_name != NULL )
-	{
-		safe_full_path_size += volume_name_length + 1;
-	}
-	/* If the path contains an UNC path
-	 * add the size of the UNC\ prefix
-	 */
-	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
-	 || ( path_type == LIBCPATH_TYPE_UNC ) )
-	{
-		safe_full_path_size += 4;
-	}
-	/* If the path is relative
-	 * add the size of the current working directory
-	 * a directory separator, if necessary
-	 */
-	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
-	 && ( current_directory_name_index < current_directory_size ) )
-	{
-		safe_full_path_size += ( current_directory_size - ( current_directory_name_index + 1 ) );
-
-		if( ( current_directory_size >= 2 )
-		 && ( current_directory[ current_directory_size - 2 ] != (wchar_t) '\\' ) )
-		{
-			safe_full_path_size += 1;
-		}
-	}
-	if( current_directory_split_string != NULL )
+	if( path_split_string != NULL )
 	{
 		if( libcsplit_wide_split_string_get_number_of_segments(
-		     current_directory_split_string,
-		     &current_directory_number_of_segments,
+		     path_split_string,
+		     &path_number_of_segments,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve number of current working directory string segments.",
+			 "%s: unable to retrieve number of path string segments.",
 			 function );
 
 			goto on_error;
 		}
-		current_directory_segment_index = current_directory_number_of_segments - 1;
-	}
-	if( libcsplit_wide_split_string_get_number_of_segments(
-	     path_split_string,
-	     &path_number_of_segments,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve number of path string segments.",
-		 function );
-
-		goto on_error;
-	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
-	{
-		if( libcsplit_wide_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
-		     error ) != 1 )
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		if( path_string_segment == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: missing path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		/* If the path is .. reverse the current path by one directory
-		 */
-		if( ( path_string_segment_size == 3 )
-		 && ( path_string_segment[ 0 ] == (wchar_t) '.' )
-		 && ( path_string_segment[ 1 ] == (wchar_t) '.' ) )
-		{
-			if( ( current_directory_split_string != NULL )
-			 && ( last_used_path_segment_index == -1 ) )
+			if( libcsplit_wide_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
 			{
-				if( libcsplit_wide_split_string_get_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     &current_directory_string_segment,
-				     &current_directory_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( current_directory_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= current_directory_string_segment_size;
-
-				if( libcsplit_wide_split_string_set_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     NULL,
-				     0,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-					 "%s: unable to set current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				current_directory_segment_index--;
+				goto on_error;
 			}
-			else if( last_used_path_segment_index >= 0 )
+			if( path_string_segment == NULL )
 			{
-				if( libcsplit_wide_split_string_get_segment_by_index(
-				     path_split_string,
-				     last_used_path_segment_index,
-				     &last_used_path_string_segment,
-				     &last_used_path_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve last used path string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: missing path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( last_used_path_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing last used path string string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= last_used_path_string_segment_size;
-
+				goto on_error;
+			}
+			/* If the path is "" (empty) or "." (current) ignore the entry
+			 */
+			if( ( path_string_segment_size <= 1 )
+			 || ( ( path_string_segment_size == 2 )
+			  &&  ( path_string_segment[ 0 ] == (wchar_t) '.' ) ) )
+			{
 				if( libcsplit_wide_split_string_set_segment_by_index(
 				     path_split_string,
-				     last_used_path_segment_index,
+				     path_segment_index,
 				     NULL,
 				     0,
 				     error ) != 1 )
@@ -5074,16 +5185,81 @@ int libcpath_path_get_full_path_wide(
 					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 					 "%s: unable to set path string segment: %d.",
 					 function,
-					 last_used_path_segment_index );
+					 path_segment_index );
 
 					goto on_error;
 				}
-				/* Find the previous path split value that contains a name
-				 */
-				while( last_used_path_segment_index > 0 )
+			}
+			/* If the path is ".." (parent) reverse the current path by one directory
+			 */
+			else if( ( path_string_segment_size == 3 )
+			      && ( path_string_segment[ 0 ] == (wchar_t) '.' )
+			      && ( path_string_segment[ 1 ] == (wchar_t) '.' ) )
+			{
+				if( ( current_directory_split_string != NULL )
+				 && ( last_used_path_segment_index == -1 ) )
 				{
-					last_used_path_segment_index--;
+					if( libcsplit_wide_split_string_get_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     &current_directory_string_segment,
+					     &current_directory_string_segment_size,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+						 "%s: unable to retrieve current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
 
+						goto on_error;
+					}
+					if( current_directory_string_segment == NULL )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( current_directory_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= current_directory_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_wide_split_string_set_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					current_directory_segment_index--;
+				}
+				else if( last_used_path_segment_index >= 0 )
+				{
 					if( libcsplit_wide_split_string_get_segment_by_index(
 					     path_split_string,
 					     last_used_path_segment_index,
@@ -5101,93 +5277,115 @@ int libcpath_path_get_full_path_wide(
 
 						goto on_error;
 					}
-					if( last_used_path_string_segment_size != 0 )
+					if( last_used_path_string_segment == NULL )
 					{
-						break;
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing last used path string string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( last_used_path_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= last_used_path_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_wide_split_string_set_segment_by_index(
+					     path_split_string,
+					     last_used_path_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set path string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Find the previous path split value that contains a name
+					 */
+					while( last_used_path_segment_index > 0 )
+					{
+						last_used_path_segment_index--;
+
+						if( libcsplit_wide_split_string_get_segment_by_index(
+						     path_split_string,
+						     last_used_path_segment_index,
+						     &last_used_path_string_segment,
+						     &last_used_path_string_segment_size,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to retrieve last used path string segment: %d.",
+							 function,
+							 last_used_path_segment_index );
+
+							goto on_error;
+						}
+						if( last_used_path_string_segment_size != 0 )
+						{
+							break;
+						}
 					}
 				}
-			}
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
+				if( libcsplit_wide_split_string_set_segment_by_index(
+				     path_split_string,
+				     path_segment_index,
+				     NULL,
+				     0,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path string segment: %d.",
+					 function,
+					 path_segment_index );
 
-				goto on_error;
+					goto on_error;
+				}
+			}
+			else
+			{
+				/* Add the size of the directory or file name and a directory separator
+				 * Note that the size includes the end of string character
+				 */
+				safe_full_path_size += path_string_segment_size;
+
+				last_used_path_segment_index = path_segment_index;
 			}
 		}
-		/* If the path is . ignore the entry
+		/* Use the size reserved of the last directory separator for
+		 * the directory separator after the path prefix.
 		 */
-		else if( ( path_string_segment_size == 2 )
-		      && ( path_string_segment[ 0 ] == (wchar_t) '.' ) )
-		{
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		/* If the path is empty ignore the entry
-		 */
-		else if( path_string_segment_size <= 1 )
-		{
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		else
-		{
-			/* Add the size of the directory or file name and a directory separator
-			 * Note that the size includes the end of string character
-			 */
-			safe_full_path_size += path_string_segment_size;
-
-			last_used_path_segment_index = path_segment_index;
-		}
 	}
-	/* Note that the last path separator serves as the end of string
-	 */
+	safe_full_path_size += full_path_prefix_length + 1;
+
 	full_path_index = 0;
 
-	*full_path = wide_string_allocate(
-	              safe_full_path_size );
+	safe_full_path = wide_string_allocate(
+	                  safe_full_path_size );
 
-	if( *full_path == NULL )
+	if( safe_full_path == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -5199,7 +5397,7 @@ int libcpath_path_get_full_path_wide(
 		goto on_error;
 	}
 	if( memory_set(
-	     *full_path,
+	     safe_full_path,
 	     0,
 	     sizeof( wchar_t ) * safe_full_path_size ) == NULL )
 	{
@@ -5212,8 +5410,6 @@ int libcpath_path_get_full_path_wide(
 
 		goto on_error;
 	}
-	*full_path_size = safe_full_path_size;
-
 	if( path_type == LIBCPATH_TYPE_DEVICE )
 	{
 		full_path_prefix        = L"\\\\.\\";
@@ -5224,8 +5420,19 @@ int libcpath_path_get_full_path_wide(
 		full_path_prefix        = L"\\\\?\\";
 		full_path_prefix_length = 4;
 	}
+	if( full_path_prefix_length > ( safe_full_path_size - full_path_index ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid full path size value out of bounds.",
+		 function );
+
+		goto on_error;
+	}
 	if( wide_string_copy(
-	     &( ( *full_path )[ full_path_index ] ),
+	     &( safe_full_path[ full_path_index ] ),
 	     full_path_prefix,
 	     full_path_prefix_length ) == NULL )
 	{
@@ -5245,8 +5452,19 @@ int libcpath_path_get_full_path_wide(
 	if( ( path_type == LIBCPATH_TYPE_EXTENDED_LENGTH_UNC )
 	 || ( path_type == LIBCPATH_TYPE_UNC ) )
 	{
+		if( ( safe_full_path_size - full_path_index ) < 4 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid full path size value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
 		if( wide_string_copy(
-		     &( ( *full_path )[ full_path_index ] ),
+		     &( safe_full_path[ full_path_index ] ),
 		     L"UNC\\",
 		     4 ) == NULL )
 		{
@@ -5263,8 +5481,19 @@ int libcpath_path_get_full_path_wide(
 	}
 	if( volume_name != NULL )
 	{
+		if( volume_name_length > ( safe_full_path_size - full_path_index ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid full path size value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
 		if( wide_string_copy(
-		     &( ( *full_path )[ full_path_index ] ),
+		     &( safe_full_path[ full_path_index ] ),
 		     volume_name,
 		     volume_name_length ) == NULL )
 		{
@@ -5279,9 +5508,7 @@ int libcpath_path_get_full_path_wide(
 		}
 		full_path_index += volume_name_length;
 
-		( *full_path )[ full_path_index ] = (wchar_t) '\\';
-
-		full_path_index += 1;
+		safe_full_path[ full_path_index++ ] = (wchar_t) '\\';
 	}
 	/* If the path is relative
 	 * add the current working directory elements
@@ -5324,10 +5551,27 @@ int libcpath_path_get_full_path_wide(
 
 					goto on_error;
 				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( current_directory_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current working directory string segment: %d size value out of bounds.",
+					 function,
+					 current_directory_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = current_directory_string_segment_size - 1;
+
 				if( wide_string_copy(
-				     &( ( *full_path )[ full_path_index ] ),
+				     &( safe_full_path[ full_path_index ] ),
 				     current_directory_string_segment,
-				     current_directory_string_segment_size - 1 ) == NULL )
+				     path_string_segment_length ) == NULL )
 				{
 					libcerror_error_set(
 					 error,
@@ -5339,85 +5583,104 @@ int libcpath_path_get_full_path_wide(
 
 					goto on_error;
 				}
-				full_path_index += current_directory_string_segment_size - 1;
+				full_path_index += path_string_segment_length;
 
-				( *full_path )[ full_path_index ] = (wchar_t) '\\';
-
-				full_path_index += 1;
+				safe_full_path[ full_path_index++ ] = (wchar_t) '\\';
 			}
 		}
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_wide_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
+		{
+			if( libcsplit_wide_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
+
+				goto on_error;
+			}
+			if( path_string_segment_size != 0 )
+			{
+				if( path_string_segment == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+					 "%s: missing path string segment: %d.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( path_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current path string segment: %d size value out of bounds.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = path_string_segment_size - 1;
+
+				if( wide_string_copy(
+				     &( safe_full_path[ full_path_index ] ),
+				     path_string_segment,
+				     path_string_segment_length ) == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path split value: %d in full path.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				full_path_index += path_string_segment_length;
+
+				safe_full_path[ full_path_index++ ] = (wchar_t) '\\';
+			}
+		}
+	}
+	safe_full_path[ full_path_index - 1 ] = 0;
+
+	if( path_split_string != NULL )
+	{
+		if( libcsplit_wide_split_string_free(
+		     &path_split_string,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free path split string.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment_size != 0 )
-		{
-			if( path_string_segment == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-				 "%s: missing path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			if( wide_string_copy(
-			     &( ( *full_path )[ full_path_index ] ),
-			     path_string_segment,
-			     path_string_segment_size - 1 ) == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path split value: %d in full path.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			full_path_index += path_string_segment_size - 1;
-
-			( *full_path )[ full_path_index ] = (wchar_t) '\\';
-
-			full_path_index += 1;
-		}
-	}
-	( *full_path )[ full_path_index - 1 ] = 0;
-
-	if( libcsplit_wide_split_string_free(
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free path split string.",
-		 function );
-
-		goto on_error;
 	}
 	if( current_directory_split_string != NULL )
 	{
@@ -5440,18 +5703,17 @@ int libcpath_path_get_full_path_wide(
 		memory_free(
 		 current_directory );
 	}
+	*full_path      = safe_full_path;
+	*full_path_size = safe_full_path_size;
+
 	return( 1 );
 
 on_error:
-	if( *full_path != NULL )
+	if( safe_full_path != NULL )
 	{
 		memory_free(
-		 *full_path );
-
-		*full_path = NULL;
+		 safe_full_path );
 	}
-	*full_path_size = 0;
-
 	if( path_split_string != NULL )
 	{
 		libcsplit_wide_split_string_free(
@@ -5484,7 +5746,7 @@ on_error:
  * /../home/user/file.txt
  * user/../user/file.txt
  *
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libcpath_path_get_full_path_wide(
      const wchar_t *path,
@@ -5499,12 +5761,17 @@ int libcpath_path_get_full_path_wide(
 	wchar_t *current_directory_string_segment                     = NULL;
 	wchar_t *last_used_path_string_segment                        = NULL;
 	wchar_t *path_string_segment                                  = NULL;
+	wchar_t *safe_full_path                                       = NULL;
 	static char *function                                         = "libcpath_path_get_full_path_wide";
+	size_t current_directory_index                                = 0;
 	size_t current_directory_length                               = 0;
 	size_t current_directory_size                                 = 0;
 	size_t current_directory_string_segment_size                  = 0;
 	size_t full_path_index                                        = 0;
+	size_t full_path_prefix_length                                = 0;
 	size_t last_used_path_string_segment_size                     = 0;
+	size_t path_index                                             = 0;
+	size_t path_string_segment_length                             = 0;
 	size_t path_string_segment_size                               = 0;
 	size_t safe_full_path_size                                    = 0;
 	uint8_t path_type                                             = LIBCPATH_TYPE_RELATIVE;
@@ -5525,24 +5792,19 @@ int libcpath_path_get_full_path_wide(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+#if defined( __MINGW32__ )
+	if( ( path_length < 2 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+#else
+	if( ( path_length < 1 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
+#endif
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -5580,11 +5842,30 @@ int libcpath_path_get_full_path_wide(
 
 		return( -1 );
 	}
-	if( path[ 0 ] == (wchar_t) '/' )
+	/* Determine the full path size
+	 */
+#if defined( __MINGW32__ )
+	if( path[ 1 ] == (wchar_t) ':' )
+	{
+		path_index = 2;
+	}
+	current_directory_index = 3;
+#endif
+	full_path_prefix_length = current_directory_index;
+
+	if( path[ path_index ] == LIBCPATH_SEPARATOR )
 	{
 		path_type = LIBCPATH_TYPE_ABSOLUTE;
+
+#if !defined( __MINGW32__ )
+		/* If the path is absolute
+		 * a directory separator
+		 */
+		full_path_prefix_length += 1;
+#endif
 	}
-	else
+	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
+	 || ( path_index != current_directory_index ) )
 	{
 		if( libcpath_path_get_current_working_directory_wide(
 		     &current_directory,
@@ -5600,60 +5881,6 @@ int libcpath_path_get_full_path_wide(
 
 			goto on_error;
 		}
-	}
-	if( current_directory != NULL )
-	{
-		current_directory_length = wide_string_length(
-		                            current_directory );
-
-		if( libcsplit_wide_string_split(
-		     current_directory,
-		     current_directory_length + 1,
-		     (wchar_t) '/',
-		     &current_directory_split_string,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to split current working directory.",
-			 function );
-
-			goto on_error;
-		}
-	}
-	if( libcsplit_wide_string_split(
-	     path,
-	     path_length + 1,
-	     (wchar_t) '/',
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to split path.",
-		 function );
-
-		goto on_error;
-	}
-	/* Determine the full path size
-	 */
-	/* If the path is absolute
-	 * a directory separator
-	 */
-	if( path_type == LIBCPATH_TYPE_ABSOLUTE )
-	{
-		safe_full_path_size = 1;
-	}
-	/* If the path is relative
-	 * add the size of the current working directory
-	 * a directory separator, if necessary
-	 */
-	else if( path_type == LIBCPATH_TYPE_RELATIVE )
-	{
 		if( current_directory == NULL )
 		{
 			libcerror_error_set(
@@ -5667,16 +5894,40 @@ int libcpath_path_get_full_path_wide(
 		}
 		/* We need to use the length here since current_directory_size will be PATH_MAX
 		 */
-		safe_full_path_size = current_directory_length;
+		current_directory_length = wide_string_length(
+		                            current_directory );
 
-		if( ( current_directory_length >= 1 )
-		 && ( current_directory[ current_directory_length - 1 ] != (wchar_t) '/' ) )
+		if( current_directory_index > current_directory_length )
 		{
-			safe_full_path_size++;
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid current working directory length value out of bounds.",
+			 function );
+
+			goto on_error;
 		}
+		current_directory_length -= current_directory_index;
 	}
-	if( current_directory_split_string != NULL )
+	if( path_type == LIBCPATH_TYPE_RELATIVE )
 	{
+		if( libcsplit_wide_string_split(
+		     &( current_directory[ current_directory_index ] ),
+		     current_directory_length + 1,
+		     (wchar_t) LIBCPATH_SEPARATOR,
+		     &current_directory_split_string,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to split current working directory.",
+			 function );
+
+			goto on_error;
+		}
 		if( libcsplit_wide_split_string_get_number_of_segments(
 		     current_directory_split_string,
 		     &current_directory_number_of_segments,
@@ -5692,155 +5943,104 @@ int libcpath_path_get_full_path_wide(
 			goto on_error;
 		}
 		current_directory_segment_index = current_directory_number_of_segments - 1;
+
+		/* If the path is relative
+		 * add the size of the current working directory
+		 * a directory separator, if necessary
+		 */
+		safe_full_path_size = current_directory_length;
+
+		if( ( current_directory_length >= 1 )
+		 && ( current_directory[ current_directory_length - 1 ] != (wchar_t) LIBCPATH_SEPARATOR ) )
+		{
+			safe_full_path_size++;
+		}
 	}
-	if( libcsplit_wide_split_string_get_number_of_segments(
-	     path_split_string,
-	     &path_number_of_segments,
+	if( path_index > path_length )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
+		 function );
+
+		goto on_error;
+	}
+	if( libcsplit_wide_string_split(
+	     &( path[ path_index ] ),
+	     ( path_length - path_index ) + 1,
+	     (wchar_t) LIBCPATH_SEPARATOR,
+	     &path_split_string,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve number of path string segments.",
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to split path.",
 		 function );
 
 		goto on_error;
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_wide_split_string_get_segment_by_index(
+		if( libcsplit_wide_split_string_get_number_of_segments(
 		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		     &path_number_of_segments,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 "%s: unable to retrieve number of path string segments.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment == NULL )
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: missing path string segment: %d.",
-			 function,
-			 path_segment_index );
-
-			goto on_error;
-		}
-		/* If the path is .. reverse the current path by one directory
-		 */
-		if( ( path_string_segment_size == 3 )
-		 && ( path_string_segment[ 0 ] == (wchar_t) '.' )
-		 && ( path_string_segment[ 1 ] == (wchar_t) '.' ) )
-		{
-			if( ( current_directory_split_string != NULL )
-			 && ( last_used_path_segment_index == -1 ) )
+			if( libcsplit_wide_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
 			{
-				if( libcsplit_wide_split_string_get_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     &current_directory_string_segment,
-				     &current_directory_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( current_directory_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= current_directory_string_segment_size;
-
-				if( libcsplit_wide_split_string_set_segment_by_index(
-				     current_directory_split_string,
-				     current_directory_segment_index,
-				     NULL,
-				     0,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-					 "%s: unable to set current working directory string segment: %d.",
-					 function,
-					 current_directory_segment_index );
-
-					goto on_error;
-				}
-				current_directory_segment_index--;
+				goto on_error;
 			}
-			else if( last_used_path_segment_index >= 0 )
+			if( path_string_segment == NULL )
 			{
-				if( libcsplit_wide_split_string_get_segment_by_index(
-				     path_split_string,
-				     last_used_path_segment_index,
-				     &last_used_path_string_segment,
-				     &last_used_path_string_segment_size,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve last used path string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: missing path string segment: %d.",
+				 function,
+				 path_segment_index );
 
-					goto on_error;
-				}
-				if( last_used_path_string_segment == NULL )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing last used path string string segment: %d.",
-					 function,
-					 last_used_path_segment_index );
-
-					goto on_error;
-				}
-				/* Remove the size of the parent directory name and a directory separator
-				 * Note that the size includes the end of string character
-				 */
-				safe_full_path_size -= last_used_path_string_segment_size;
-
+				goto on_error;
+			}
+			/* If the path is "" (empty) or "." (current) ignore the entry
+			 */
+			if( ( path_string_segment_size <= 1 )
+			 || ( ( path_string_segment_size == 2 )
+			  &&  ( path_string_segment[ 0 ] == (wchar_t) '.' ) ) )
+			{
 				if( libcsplit_wide_split_string_set_segment_by_index(
 				     path_split_string,
-				     last_used_path_segment_index,
+				     path_segment_index,
 				     NULL,
 				     0,
 				     error ) != 1 )
@@ -5851,16 +6051,81 @@ int libcpath_path_get_full_path_wide(
 					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 					 "%s: unable to set path string segment: %d.",
 					 function,
-					 last_used_path_segment_index );
+					 path_segment_index );
 
 					goto on_error;
 				}
-				/* Find the previous path split value that contains a name
-				 */
-				while( last_used_path_segment_index > 0 )
+			}
+			/* If the path is ".." (parent) reverse the current path by one directory
+			 */
+			else if( ( path_string_segment_size == 3 )
+			      && ( path_string_segment[ 0 ] == (wchar_t) '.' )
+			      && ( path_string_segment[ 1 ] == (wchar_t) '.' ) )
+			{
+				if( ( current_directory_split_string != NULL )
+				 && ( last_used_path_segment_index == -1 ) )
 				{
-					last_used_path_segment_index--;
+					if( libcsplit_wide_split_string_get_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     &current_directory_string_segment,
+					     &current_directory_string_segment_size,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+						 "%s: unable to retrieve current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
 
+						goto on_error;
+					}
+					if( current_directory_string_segment == NULL )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( current_directory_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= current_directory_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_wide_split_string_set_segment_by_index(
+					     current_directory_split_string,
+					     current_directory_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set current working directory string segment: %d.",
+						 function,
+						 current_directory_segment_index );
+
+						goto on_error;
+					}
+					current_directory_segment_index--;
+				}
+				else if( last_used_path_segment_index >= 0 )
+				{
 					if( libcsplit_wide_split_string_get_segment_by_index(
 					     path_split_string,
 					     last_used_path_segment_index,
@@ -5878,93 +6143,121 @@ int libcpath_path_get_full_path_wide(
 
 						goto on_error;
 					}
-					if( last_used_path_string_segment_size != 0 )
+					if( last_used_path_string_segment == NULL )
 					{
-						break;
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing last used path string string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Remove the size of the parent directory name and a directory separator
+					 * Note that the size includes the end of string character
+					 */
+					if( last_used_path_string_segment_size < safe_full_path_size )
+					{
+						safe_full_path_size -= last_used_path_string_segment_size;
+					}
+					else
+					{
+						safe_full_path_size = 0;
+					}
+					if( libcsplit_wide_split_string_set_segment_by_index(
+					     path_split_string,
+					     last_used_path_segment_index,
+					     NULL,
+					     0,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+						 "%s: unable to set path string segment: %d.",
+						 function,
+						 last_used_path_segment_index );
+
+						goto on_error;
+					}
+					/* Find the previous path split value that contains a name
+					 */
+					while( last_used_path_segment_index > 0 )
+					{
+						last_used_path_segment_index--;
+
+						if( libcsplit_wide_split_string_get_segment_by_index(
+						     path_split_string,
+						     last_used_path_segment_index,
+						     &last_used_path_string_segment,
+						     &last_used_path_string_segment_size,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to retrieve last used path string segment: %d.",
+							 function,
+							 last_used_path_segment_index );
+
+							goto on_error;
+						}
+						if( last_used_path_string_segment_size != 0 )
+						{
+							break;
+						}
 					}
 				}
-			}
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
+				if( libcsplit_wide_split_string_set_segment_by_index(
+				     path_split_string,
+				     path_segment_index,
+				     NULL,
+				     0,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path string segment: %d.",
+					 function,
+					 path_segment_index );
 
-				goto on_error;
+					goto on_error;
+				}
+			}
+			else
+			{
+				/* Add the size of the directory or file name and a directory separator
+				 * Note that the size includes the end of string character
+				 */
+				safe_full_path_size += path_string_segment_size;
+
+				last_used_path_segment_index = path_segment_index;
 			}
 		}
-		/* If the path is . ignore the entry
-		 */
-		else if( ( path_string_segment_size == 2 )
-		      && ( path_string_segment[ 0 ] == (wchar_t) '.' ) )
+#if defined( __MINGW32__ )
+		if( ( safe_full_path_size > 0 )
+		 && ( path_number_of_segments > 1 ) )
+#else
+		if( safe_full_path_size > 0 )
+#endif
 		{
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		/* If the path is empty ignore the entry
-		 */
-		else if( path_string_segment_size <= 1 )
-		{
-			if( libcsplit_wide_split_string_set_segment_by_index(
-			     path_split_string,
-			     path_segment_index,
-			     NULL,
-			     0,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-		}
-		else
-		{
-			/* Add the size of the directory or file name and a directory separator
-			 * Note that the size includes the end of string character
+			/* Remove the size reserved of the last directory separator
 			 */
-			safe_full_path_size += path_string_segment_size;
-
-			last_used_path_segment_index = path_segment_index;
+			safe_full_path_size -= 1;
 		}
 	}
-	/* Note that the last path separator serves as the end of string
-	 */
-	full_path_index = 0;
+	safe_full_path_size += full_path_prefix_length + 1;
 
-	*full_path = wide_string_allocate(
-	              safe_full_path_size );
+	safe_full_path = wide_string_allocate(
+	                  safe_full_path_size );
 
-	if( *full_path == NULL )
+	if( safe_full_path == NULL )
 	{
 		libcerror_error_set(
 		 error,
@@ -5976,7 +6269,7 @@ int libcpath_path_get_full_path_wide(
 		goto on_error;
 	}
 	if( memory_set(
-	     *full_path,
+	     safe_full_path,
 	     0,
 	     sizeof( wchar_t ) * safe_full_path_size ) == NULL )
 	{
@@ -5989,19 +6282,29 @@ int libcpath_path_get_full_path_wide(
 
 		goto on_error;
 	}
-	*full_path_size = safe_full_path_size;
+	full_path_index = 0;
 
+#if defined( __MINGW32__ )
+	if( path_index == 2 )
+	{
+		safe_full_path[ full_path_index++ ] = path[ 0 ];
+	}
+	else
+	{
+		safe_full_path[ full_path_index++ ] = current_directory[ 0 ];
+	}
+	safe_full_path[ full_path_index++ ] = (wchar_t) ':';
+	safe_full_path[ full_path_index++ ] = (wchar_t) LIBCPATH_SEPARATOR;
+#else
 	if( path_type == LIBCPATH_TYPE_ABSOLUTE )
 	{
-		( *full_path )[ full_path_index ] = (wchar_t) '/';
-
-		full_path_index += 1;
+		safe_full_path[ full_path_index++ ] = (wchar_t) LIBCPATH_SEPARATOR;
 	}
+#endif
 	/* If the path is relative
 	 * add the current working directory elements
 	 */
-	if( ( path_type == LIBCPATH_TYPE_RELATIVE )
-	 && ( current_directory_split_string != NULL ) )
+	if( current_directory_split_string != NULL )
 	{
 		for( current_directory_segment_index = 0;
 		     current_directory_segment_index < current_directory_number_of_segments;
@@ -6038,10 +6341,27 @@ int libcpath_path_get_full_path_wide(
 
 					goto on_error;
 				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( current_directory_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current working directory string segment: %d size value out of bounds.",
+					 function,
+					 current_directory_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = current_directory_string_segment_size - 1;
+
 				if( wide_string_copy(
-				     &( ( *full_path )[ full_path_index ] ),
+				     &( safe_full_path[ full_path_index ] ),
 				     current_directory_string_segment,
-				     current_directory_string_segment_size - 1 ) == NULL )
+				     path_string_segment_length ) == NULL )
 				{
 					libcerror_error_set(
 					 error,
@@ -6053,85 +6373,104 @@ int libcpath_path_get_full_path_wide(
 
 					goto on_error;
 				}
-				full_path_index += current_directory_string_segment_size - 1;
+				full_path_index += path_string_segment_length;
 
-				( *full_path )[ full_path_index ] = (wchar_t) '/';
-
-				full_path_index += 1;
+				safe_full_path[ full_path_index++ ] = (wchar_t) LIBCPATH_SEPARATOR;
 			}
 		}
 	}
-	for( path_segment_index = 0;
-	     path_segment_index < path_number_of_segments;
-	     path_segment_index++ )
+	if( path_split_string != NULL )
 	{
-		if( libcsplit_wide_split_string_get_segment_by_index(
-		     path_split_string,
-		     path_segment_index,
-		     &path_string_segment,
-		     &path_string_segment_size,
+		for( path_segment_index = 0;
+		     path_segment_index < path_number_of_segments;
+		     path_segment_index++ )
+		{
+			if( libcsplit_wide_split_string_get_segment_by_index(
+			     path_split_string,
+			     path_segment_index,
+			     &path_string_segment,
+			     &path_string_segment_size,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve path string segment: %d.",
+				 function,
+				 path_segment_index );
+
+				goto on_error;
+			}
+			if( path_string_segment_size != 0 )
+			{
+				if( path_string_segment == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+					 "%s: missing path string segment: %d.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				/* Note that here we should have room for the segment string and
+				 * one additional character
+				 */
+				if( path_string_segment_size > ( safe_full_path_size - full_path_index ) )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+					 "%s: invalid current path string segment: %d size value out of bounds.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				path_string_segment_length = path_string_segment_size - 1;
+
+				if( wide_string_copy(
+				     &( safe_full_path[ full_path_index ] ),
+				     path_string_segment,
+				     path_string_segment_length ) == NULL )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+					 "%s: unable to set path split value: %d in full path.",
+					 function,
+					 path_segment_index );
+
+					goto on_error;
+				}
+				full_path_index += path_string_segment_length;
+
+				safe_full_path[ full_path_index++ ] = (wchar_t) LIBCPATH_SEPARATOR;
+			}
+		}
+	}
+	safe_full_path[ full_path_index - 1 ] = 0;
+
+	if( path_split_string != NULL )
+	{
+		if( libcsplit_wide_split_string_free(
+		     &path_split_string,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve path string segment: %d.",
-			 function,
-			 path_segment_index );
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free path split string.",
+			 function );
 
 			goto on_error;
 		}
-		if( path_string_segment_size != 0 )
-		{
-			if( path_string_segment == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-				 "%s: missing path string segment: %d.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			if( wide_string_copy(
-			     &( ( *full_path )[ full_path_index ] ),
-			     path_string_segment,
-			     path_string_segment_size - 1 ) == NULL )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-				 "%s: unable to set path split value: %d in full path.",
-				 function,
-				 path_segment_index );
-
-				goto on_error;
-			}
-			full_path_index += path_string_segment_size - 1;
-
-			( *full_path )[ full_path_index ] = (wchar_t) '/';
-
-			full_path_index += 1;
-		}
-	}
-	( *full_path )[ full_path_index - 1 ] = 0;
-
-	if( libcsplit_wide_split_string_free(
-	     &path_split_string,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free path split string.",
-		 function );
-
-		goto on_error;
 	}
 	if( current_directory_split_string != NULL )
 	{
@@ -6154,18 +6493,17 @@ int libcpath_path_get_full_path_wide(
 		memory_free(
 		 current_directory );
 	}
+	*full_path      = safe_full_path;
+	*full_path_size = safe_full_path_size;
+
 	return( 1 );
 
 on_error:
-	if( *full_path != NULL )
+	if( safe_full_path != NULL )
 	{
 		memory_free(
-		 *full_path );
-
-		*full_path = NULL;
+		 safe_full_path );
 	}
-	*full_path_size = 0;
-
 	if( path_split_string != NULL )
 	{
 		libcsplit_wide_split_string_free(
@@ -6402,24 +6740,14 @@ int libcpath_path_get_sanitized_filename_wide(
 
 		return( -1 );
 	}
-	if( filename_length == 0 )
+	if( ( filename_length == 0 )
+	 || ( filename_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid filename length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( filename_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid filename length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid filename length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -6596,24 +6924,14 @@ int libcpath_path_get_sanitized_path_wide(
 
 		return( -1 );
 	}
-	if( path_length == 0 )
+	if( ( path_length == 0 )
+	 || ( path_length > (size_t) ( SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid path length is zero.",
-		 function );
-
-		return( -1 );
-	}
-	if( path_length > (size_t) ( SSIZE_MAX - 1 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid path length value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid path length value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -6698,7 +7016,7 @@ int libcpath_path_get_sanitized_path_wide(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: last path segment separator value out of bounds.",
+		 "%s: invalid last path segment separator value out of bounds.",
 		 function );
 
 		goto on_error;
@@ -6757,6 +7075,17 @@ int libcpath_path_get_sanitized_path_wide(
 
 			goto on_error;
 		}
+	}
+	if( sanitized_path_index >= safe_sanitized_path_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid sanitized path index value out of bounds.",
+		 function );
+
+		goto on_error;
 	}
 	safe_sanitized_path[ sanitized_path_index ] = 0;
 
@@ -7027,7 +7356,7 @@ int libcpath_path_make_directory_wide(
 
 		return( -1 );
 	}
-#if defined( WINAPI ) && ( WINVER <= 0x0500 )
+#if WINVER <= 0x0500
 	if( libcpath_CreateDirectoryW(
 	     directory_name,
 	     NULL ) == 0 )
@@ -7138,9 +7467,14 @@ int libcpath_path_make_directory_wide(
 
 		goto on_error;
 	}
+#if defined( __MINGW32__ ) || defined( _MSC_VER )
+	if( mkdir(
+	     narrow_directory_name ) != 0 )
+#else
 	if( mkdir(
 	     narrow_directory_name,
 	     0755 ) != 0 )
+#endif
 	{
 		libcerror_system_set_error(
 		 error,

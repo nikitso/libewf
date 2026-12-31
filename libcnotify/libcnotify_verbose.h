@@ -1,7 +1,7 @@
 /*
  * Verbose functions
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -31,12 +31,8 @@
 extern "C" {
 #endif
 
-#if defined( __CYGWIN__ ) && ( __GNUC__ < 10 )
-int libcnotify_verbose;
-#else
 LIBCNOTIFY_EXTERN_VARIABLE \
 int libcnotify_verbose;
-#endif
 
 LIBCNOTIFY_EXTERN \
 void libcnotify_verbose_set(

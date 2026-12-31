@@ -261,3 +261,7 @@ bld/
 /tests/test_tools
 /tests/test_tools_write
 /tests/tmp*
+
+/.vcpkg_installed/
+/dotnet/**/bin/
+/dotnet/**/obj/

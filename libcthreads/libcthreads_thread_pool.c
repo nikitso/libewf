@@ -1,7 +1,7 @@
 /*
  * Thread pool functions
  *
- * Copyright (C) 2012-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2012-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -25,7 +25,7 @@
 
 #include <errno.h>
 
-#if defined( WINAPI ) && ( WINVER >= 0x0602 )
+#if defined( _MSC_VER ) && defined( WINAPI ) && ( WINVER >= 0x0602 )
 #include <Threadpoolapiset.h>
 #endif
 
@@ -259,6 +259,10 @@ void *libcthreads_thread_pool_callback_function_helper(
 	}
 	pthread_exit(
 	 (void *) result );
+
+#if defined( __MINGW32__ )
+	return( NULL );
+#endif
 }
 
 #endif /* defined( WINAPI ) && ( WINVER >= 0x0602 ) */

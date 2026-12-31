@@ -1,7 +1,7 @@
 /*
  * Integer value functions
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -27,6 +27,22 @@
 #include "libfvalue_definitions.h"
 #include "libfvalue_integer.h"
 #include "libfvalue_libcerror.h"
+
+#if _BYTE_STREAM_HOST_BYTE_ORDER == _BYTE_STREAM_ENDIAN_BIG
+#define byte_stream_copy_to_uint16_native_endian byte_stream_copy_to_uint16_big_endian
+#define byte_stream_copy_to_uint32_native_endian byte_stream_copy_to_uint32_big_endian
+#define byte_stream_copy_to_uint64_native_endian byte_stream_copy_to_uint64_big_endian
+
+#elif _BYTE_STREAM_HOST_BYTE_ORDER == _BYTE_STREAM_ENDIAN_LITTLE
+#define byte_stream_copy_to_uint16_native_endian byte_stream_copy_to_uint16_little_endian
+#define byte_stream_copy_to_uint32_native_endian byte_stream_copy_to_uint32_little_endian
+#define byte_stream_copy_to_uint64_native_endian byte_stream_copy_to_uint64_little_endian
+
+#elif _BYTE_STREAM_HOST_BYTE_ORDER == _BYTE_STREAM_ENDIAN_MIDDLE
+#define byte_stream_copy_to_uint16_native_endian byte_stream_copy_to_uint16_little_endian
+
+#error "Unsupported middle-endian host byte-order"
+#endif
 
 /* Creates an integer
  * Make sure the value integer is referencing, is set to NULL
@@ -290,7 +306,9 @@ int libfvalue_integer_copy_from_byte_stream(
 			}
 			else
 			{
-				integer->value = (uint64_t) *( (uint16_t *) byte_stream );
+				byte_stream_copy_to_uint16_native_endian(
+				 byte_stream,
+				 integer->value );
 			}
 			break;
 
@@ -309,7 +327,9 @@ int libfvalue_integer_copy_from_byte_stream(
 			}
 			else
 			{
-				integer->value = (uint64_t) *( (uint32_t *) byte_stream );
+				byte_stream_copy_to_uint32_native_endian(
+				 byte_stream,
+				 integer->value );
 			}
 			break;
 
@@ -328,7 +348,9 @@ int libfvalue_integer_copy_from_byte_stream(
 			}
 			else
 			{
-				integer->value = (uint64_t) *( (uint64_t *) byte_stream );
+				byte_stream_copy_to_uint64_native_endian(
+				 byte_stream,
+				 integer->value );
 			}
 			break;
 
@@ -1892,8 +1914,8 @@ int libfvalue_utf16_string_with_index_copy_to_integer(
 	uint64_t value_64bit           = 0;
 	uint32_t string_format_type    = 0;
 	uint32_t supported_flags       = 0;
+	uint16_t character_value       = 0;
 	uint8_t byte_value             = 0;
-	uint8_t character_value        = 0;
 	int8_t bit_shift               = 0;
 	int8_t sign                    = 1;
 
@@ -2555,10 +2577,10 @@ int libfvalue_utf32_string_with_index_copy_to_integer(
 	size_t safe_utf32_string_index = 0;
 	uint64_t divider               = 0;
 	uint64_t value_64bit           = 0;
+	uint32_t character_value       = 0;
 	uint32_t string_format_type    = 0;
 	uint32_t supported_flags       = 0;
 	uint8_t byte_value             = 0;
-	uint8_t character_value        = 0;
 	int8_t bit_shift               = 0;
 	int8_t sign                    = 1;
 
