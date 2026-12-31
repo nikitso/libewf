@@ -91,6 +91,38 @@ int libewf_set_codepage(
      int codepage,
      libewf_error_t **error );
 
+/* The functions that libewf calls to access files, see libewf_set_io_backend
+ * They return 1 if successful or -1 on error, file_exists returns 1 if the file exists or 0 if not
+ * The flags of create handle are: desired access, share mode and creation disposition
+ * with the values of CreateFile of the Windows API on every platform
+ */
+typedef int (*libewf_io_file_exists_t)( const char *filename );
+typedef int (*libewf_io_file_exists_wide_t)( const wchar_t *filename );
+typedef int (*libewf_io_file_create_handle_t)( const char *filename, uint32_t desired_access, uint32_t share_mode, uint32_t creation_disposition, void **handle );
+typedef int (*libewf_io_file_create_handle_wide_t)( const wchar_t *filename, uint32_t desired_access, uint32_t share_mode, uint32_t creation_disposition, void **handle );
+typedef int (*libewf_io_file_close_handle_t)( void *handle );
+typedef int (*libewf_io_file_read_t)( void *handle, int64_t offset, uint8_t *buffer, int32_t size, int32_t *read_count );
+typedef int (*libewf_io_file_seek_t)( void *handle, int64_t offset );
+typedef int (*libewf_io_file_write_t)( void *handle, const uint8_t *buffer, int32_t size, int32_t *write_count );
+typedef int (*libewf_io_file_get_size_t)( void *handle, int64_t *size );
+
+/* Sets the functions used to access files, instead of the functions of the operating system
+ * Either all functions must be set, or all must be NULL to use the operating system again
+ * Call it before any file is opened, this function is not multi-thread safe
+ * Returns 1 if successful or -1 on error
+ */
+LIBEWF_EXTERN \
+int libewf_set_io_backend(
+     libewf_io_file_exists_t file_exists,
+     libewf_io_file_exists_wide_t file_exists_wide,
+     libewf_io_file_create_handle_t file_create_handle,
+     libewf_io_file_create_handle_wide_t file_create_handle_wide,
+     libewf_io_file_close_handle_t file_close_handle,
+     libewf_io_file_read_t file_read,
+     libewf_io_file_seek_t file_seek,
+     libewf_io_file_write_t file_write,
+     libewf_io_file_get_size_t file_get_size );
+
 /* Determines if a file contains an EWF file signature
  * Returns 1 if true, 0 if not or -1 on error
  */

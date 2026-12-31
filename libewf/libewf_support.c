@@ -28,7 +28,6 @@
 #include "libewf_definitions.h"
 #include "libewf_filename.h"
 #include "libewf_error.h"
-#include "libewf_libcfile.h"
 #include "libewf_libbfio.h"
 #include "libewf_libcerror.h"
 #include "libewf_libclocale.h"
@@ -132,18 +131,37 @@ int libewf_set_codepage(
 
 #endif /* !defined( HAVE_LOCAL_LIBEWF ) */
 
+/* Sets the functions used to access files, instead of the functions of the operating system
+ * Either all functions must be set, or all must be NULL to use the operating system again
+ * Call it before any file is opened, this function is not multi-thread safe
+ * Returns 1 if successful or -1 on error
+ */
 int libewf_set_io_backend(
-  file_exists_ptr file_exists,
-  file_exists_wide_ptr file_exists_wide,
-  file_create_handle_ptr file_create_handle,
-  file_create_handle_wide_ptr file_create_handle_wide,
-  file_close_handle_ptr file_close_handle,
-  file_read_ptr file_read,
-  file_seek_ptr file_seek,
-  file_write_ptr file_write,
-  file_get_size_ptr file_get_size)
+     libewf_io_file_exists_t file_exists,
+     libewf_io_file_exists_wide_t file_exists_wide,
+     libewf_io_file_create_handle_t file_create_handle,
+     libewf_io_file_create_handle_wide_t file_create_handle_wide,
+     libewf_io_file_close_handle_t file_close_handle,
+     libewf_io_file_read_t file_read,
+     libewf_io_file_seek_t file_seek,
+     libewf_io_file_write_t file_write,
+     libewf_io_file_get_size_t file_get_size )
 {
-  return libcfile_set_io_backend(file_exists, file_exists_wide, file_create_handle, file_create_handle_wide, file_close_handle, file_read, file_seek, file_write, file_get_size);
+	libbfio_io_backend_t backend;
+
+	backend.file_exists             = file_exists;
+	backend.file_exists_wide        = file_exists_wide;
+	backend.file_create_handle      = file_create_handle;
+	backend.file_create_handle_wide = file_create_handle_wide;
+	backend.file_close_handle       = file_close_handle;
+	backend.file_read               = file_read;
+	backend.file_seek               = file_seek;
+	backend.file_write              = file_write;
+	backend.file_get_size           = file_get_size;
+
+	return( libbfio_io_backend_set(
+	         &backend,
+	         NULL ) );
 }
 
 /* Determines if a file contains an EWF file signature
@@ -811,7 +829,7 @@ int libewf_glob(
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE5 )
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE6 )
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE7 )
-   && ( format != LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1 )
+	 && ( format != LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1 )
 	 && ( format != LIBEWF_FORMAT_V2_ENCASE7 )
 	 && ( format != LIBEWF_FORMAT_V2_LOGICAL_ENCASE7 )
 	 && ( format != LIBEWF_FORMAT_EWF )
@@ -895,7 +913,7 @@ int libewf_glob(
 		case LIBEWF_FORMAT_LOGICAL_ENCASE5:
 		case LIBEWF_FORMAT_LOGICAL_ENCASE6:
 		case LIBEWF_FORMAT_LOGICAL_ENCASE7:
-    case LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1:
+		case LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1:
 			segment_file_type = LIBEWF_SEGMENT_FILE_TYPE_EWF1_LOGICAL;
 			break;
 
@@ -1419,7 +1437,7 @@ int libewf_glob_wide(
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE5 )
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE6 )
 	 && ( format != LIBEWF_FORMAT_LOGICAL_ENCASE7 )
-   && ( format != LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1 )
+	 && ( format != LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1 )
 	 && ( format != LIBEWF_FORMAT_V2_ENCASE7 )
 	 && ( format != LIBEWF_FORMAT_V2_LOGICAL_ENCASE7 )
 	 && ( format != LIBEWF_FORMAT_EWF )
@@ -1503,7 +1521,7 @@ int libewf_glob_wide(
 		case LIBEWF_FORMAT_LOGICAL_ENCASE5:
 		case LIBEWF_FORMAT_LOGICAL_ENCASE6:
 		case LIBEWF_FORMAT_LOGICAL_ENCASE7:
-    case LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1:
+		case LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1:
 			segment_file_type = LIBEWF_SEGMENT_FILE_TYPE_EWF1_LOGICAL;
 			break;
 

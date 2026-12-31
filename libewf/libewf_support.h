@@ -67,27 +67,32 @@ int libewf_set_codepage(
 
 #endif /* !defined( HAVE_LOCAL_LIBEWF ) */
 
-typedef int (*file_exists_ptr)( const char *);
-typedef int (*file_exists_wide_ptr)( const wchar_t *);
-typedef int (*file_create_handle_ptr)(const char*, uint32_t, uint32_t, uint32_t, void**);
-typedef int (*file_create_handle_wide_ptr)(const wchar_t*, uint32_t, uint32_t, uint32_t, void**);
-typedef int (*file_close_handle_ptr)(void*);
-typedef int (*file_read_ptr)(void*, int64_t, uint8_t*, int32_t, int32_t*);
-typedef int (*file_seek_ptr)(void*, int64_t);
-typedef int (*file_write_ptr)(void*, const uint8_t*, int32_t, int32_t*);
-typedef int (*file_get_size_ptr)(void*, int64_t*);
+/* The functions that libewf calls to access files, see libewf_set_io_backend
+ * They return 1 if successful or -1 on error, file_exists returns 1 if the file exists or 0 if not
+ * The flags of create handle are: desired access, share mode and creation disposition
+ * with the values of CreateFile of the Windows API on every platform
+ */
+typedef int (*libewf_io_file_exists_t)( const char *filename );
+typedef int (*libewf_io_file_exists_wide_t)( const wchar_t *filename );
+typedef int (*libewf_io_file_create_handle_t)( const char *filename, uint32_t desired_access, uint32_t share_mode, uint32_t creation_disposition, void **handle );
+typedef int (*libewf_io_file_create_handle_wide_t)( const wchar_t *filename, uint32_t desired_access, uint32_t share_mode, uint32_t creation_disposition, void **handle );
+typedef int (*libewf_io_file_close_handle_t)( void *handle );
+typedef int (*libewf_io_file_read_t)( void *handle, int64_t offset, uint8_t *buffer, int32_t size, int32_t *read_count );
+typedef int (*libewf_io_file_seek_t)( void *handle, int64_t offset );
+typedef int (*libewf_io_file_write_t)( void *handle, const uint8_t *buffer, int32_t size, int32_t *write_count );
+typedef int (*libewf_io_file_get_size_t)( void *handle, int64_t *size );
 
 LIBEWF_EXTERN \
 int libewf_set_io_backend(
-  file_exists_ptr file_exists,
-  file_exists_wide_ptr file_exists_wide,
-  file_create_handle_ptr file_create_handle,
-  file_create_handle_wide_ptr file_create_handle_wide,
-  file_close_handle_ptr file_close_handle,
-  file_read_ptr file_read,
-  file_seek_ptr file_seek,
-  file_write_ptr file_write,
-  file_get_size_ptr file_get_size );
+     libewf_io_file_exists_t file_exists,
+     libewf_io_file_exists_wide_t file_exists_wide,
+     libewf_io_file_create_handle_t file_create_handle,
+     libewf_io_file_create_handle_wide_t file_create_handle_wide,
+     libewf_io_file_close_handle_t file_close_handle,
+     libewf_io_file_read_t file_read,
+     libewf_io_file_seek_t file_seek,
+     libewf_io_file_write_t file_write,
+     libewf_io_file_get_size_t file_get_size );
 
 LIBEWF_EXTERN \
 int libewf_check_file_signature(

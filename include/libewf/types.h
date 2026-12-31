@@ -1,7 +1,7 @@
 /*
  * Type definitions for libewf
  *
- * Copyright (C) 2006-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -33,7 +33,7 @@ extern "C" {
 #endif
 
 /* Microsoft Visual Studio C++ before Visual Studio 2010 or earlier versions of the Borland C++ Builder
- * do not support the (u)int#_t type definitions but have __int# defintions instead
+ * do not support the (u)int#_t type definitions but have __int# definitions instead
  */
 #if !defined( HAVE_INT8_T )
 #define HAVE_INT8_T
@@ -204,6 +204,7 @@ typedef int64_t off64_t;
 typedef intptr_t libewf_access_control_entry_t;
 typedef intptr_t libewf_attribute_t;
 typedef intptr_t libewf_data_chunk_t;
+typedef intptr_t libewf_extent_t;
 typedef intptr_t libewf_file_entry_t;
 typedef intptr_t libewf_handle_t;
 typedef intptr_t libewf_source_t;
