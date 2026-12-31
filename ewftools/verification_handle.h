@@ -1,7 +1,7 @@
 /*
  * Verification handle
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -57,6 +57,10 @@ struct verification_handle
 	 */
 	int header_codepage;
 
+	/* Value to indicate if the digest types were set by the user
+	 */
+	uint8_t digest_types_set;
+
 	/* Value to indicate if the MD5 digest hash should be calculated
 	 */
 	uint8_t calculate_md5;
@@ -71,15 +75,15 @@ struct verification_handle
 
 	/* The calculated MD5 digest hash string
 	 */
-	system_character_t *calculated_md5_hash_string;
+	char *calculated_md5_hash_string;
 
 	/* Value to indicate a stored MD5 digest hash is available
 	 */
-	int stored_md5_hash_available;
+	uint8_t stored_md5_hash_available;
 
 	/* The stored MD5 digest hash string
 	 */
-	system_character_t *stored_md5_hash_string;
+	char *stored_md5_hash_string;
 
 	/* Value to indicate if the SHA1 digest hash should be calculated
 	 */
@@ -95,15 +99,15 @@ struct verification_handle
 
 	/* The calculated SHA1 digest hash string
 	 */
-	system_character_t *calculated_sha1_hash_string;
+	char *calculated_sha1_hash_string;
 
 	/* Value to indicate a stored SHA1 digest hash is available
 	 */
-	int stored_sha1_hash_available;
+	uint8_t stored_sha1_hash_available;
 
 	/* The stored SHA1 digest hash string
 	 */
-	system_character_t *stored_sha1_hash_string;
+	char *stored_sha1_hash_string;
 
 	/* Value to indicate if the SHA256 digest hash should be calculated
 	 */
@@ -119,15 +123,15 @@ struct verification_handle
 
 	/* The calculated SHA256 digest hash string
 	 */
-	system_character_t *calculated_sha256_hash_string;
+	char *calculated_sha256_hash_string;
 
 	/* Value to indicate a stored SHA256 digest hash is available
 	 */
-	int stored_sha256_hash_available;
+	uint8_t stored_sha256_hash_available;
 
 	/* The stored SHA256 digest hash string
 	 */
-	system_character_t *stored_sha256_hash_string;
+	char *stored_sha256_hash_string;
 
 	/* Value to indicate if the data chunk functions instead of the buffered read and write functions should be used
 	 */
@@ -165,6 +169,10 @@ struct verification_handle
 	 */
 	libewf_handle_t *input_handle;
 
+	/* The format
+	 */
+	uint8_t format;
+
 	/* The media size
 	 */
 	size64_t media_size;
@@ -196,7 +204,6 @@ struct verification_handle
 
 int verification_handle_initialize(
      verification_handle_t **verification_handle,
-     uint8_t calculate_md5,
      uint8_t use_data_chunk_functions,
      libcerror_error_t **error );
 
@@ -315,7 +322,7 @@ int verification_handle_set_number_of_threads(
      const system_character_t *string,
      libcerror_error_t **error );
 
-int verification_handle_set_additional_digest_types(
+int verification_handle_set_digest_types(
      verification_handle_t *verification_handle,
      const system_character_t *string,
      libcerror_error_t **error );

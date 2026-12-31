@@ -1,7 +1,7 @@
 /*
  * Compression handling functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -39,6 +39,16 @@ int libewf_compress_data(
      const uint8_t *uncompressed_data,
      size_t uncompressed_data_size,
      libcerror_error_t **error );
+
+#if defined( HAVE_BZLIB ) || defined( BZ_DLL )
+
+int libewf_decompress_bzip2_blocks(
+     const uint8_t *compressed_data,
+     unsigned int compressed_data_size,
+     uint8_t *uncompressed_data,
+     unsigned int *uncompressed_data_size );
+
+#endif
 
 int libewf_decompress_data(
      const uint8_t *compressed_data,

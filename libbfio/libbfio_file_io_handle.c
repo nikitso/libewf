@@ -1,7 +1,7 @@
 /*
  * File IO handle functions
  *
- * Copyright (C) 2009-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2009-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -29,7 +29,7 @@
 #include "libbfio_definitions.h"
 #include "libbfio_file_io_handle.h"
 #include "libbfio_libcerror.h"
-#include "libbfio_libcfile.h"
+#include "libbfio_io_backend.h"
 #include "libbfio_system_string.h"
 
 /* Creates a file IO handle
@@ -92,7 +92,7 @@ int libbfio_file_io_handle_initialize(
 
 		goto on_error;
 	}
-	if( libcfile_file_initialize(
+	if( libbfio_io_backend_file_initialize(
 	     &( ( *file_io_handle )->file ),
 	     error ) != 1 )
 	{
@@ -119,7 +119,7 @@ on_error:
 }
 
 /* Frees a file IO handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_free(
      libbfio_file_io_handle_t **file_io_handle,
@@ -146,7 +146,7 @@ int libbfio_file_io_handle_free(
 			memory_free(
 			 ( *file_io_handle )->name );
 		}
-		if( libcfile_file_free(
+		if( libbfio_io_backend_file_free(
 		     &( ( *file_io_handle )->file ),
 		     error ) != 1 )
 		{
@@ -168,7 +168,7 @@ int libbfio_file_io_handle_free(
 }
 
 /* Clones (duplicates) the file IO handle and its attributes
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_clone(
      libbfio_file_io_handle_t **destination_file_io_handle,
@@ -302,7 +302,7 @@ on_error:
 
 /* Retrieves the name size of the file IO handle
  * The name size includes the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_get_name_size(
      libbfio_file_io_handle_t *file_io_handle,
@@ -342,7 +342,7 @@ int libbfio_file_io_handle_get_name_size(
 
 /* Retrieves the name of the file IO handle
  * The name size should include the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_get_name(
      libbfio_file_io_handle_t *file_io_handle,
@@ -383,7 +383,7 @@ int libbfio_file_io_handle_get_name(
 }
 
 /* Sets the name for the file IO handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_set_name(
      libbfio_file_io_handle_t *file_io_handle,
@@ -416,20 +416,21 @@ int libbfio_file_io_handle_set_name(
 
 		return( -1 );
 	}
-	if( name_length == 0 )
+	if( ( name_length == 0 )
+	 || ( name_length > ( (size_t) SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid name length is zero.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid name length value out of bounds.",
 		 function );
 
 		return( -1 );
 	}
 	if( file_io_handle->name != NULL )
 	{
-		result = libcfile_file_is_open(
+		result = libbfio_io_backend_file_is_open(
 		          file_io_handle->file,
 		          error );
 
@@ -458,8 +459,8 @@ int libbfio_file_io_handle_set_name(
 		memory_free(
 		  file_io_handle->name );
 
-		 file_io_handle->name      = NULL;
-		 file_io_handle->name_size = 0;
+		file_io_handle->name      = NULL;
+		file_io_handle->name_size = 0;
 	}
 	if( libbfio_system_string_size_from_narrow_string(
 	     name,
@@ -476,13 +477,14 @@ int libbfio_file_io_handle_set_name(
 
 		goto on_error;
 	}
-	if( file_io_handle->name_size > ( (size_t) SSIZE_MAX / sizeof( system_character_t ) ) )
+	if( ( file_io_handle->name_size == 0 )
+	 || ( file_io_handle->name_size > ( (size_t) SSIZE_MAX / sizeof( system_character_t ) ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid file IO handle - name size value exceeds maximum.",
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid file IO handle - name size value out of bounds.",
 		 function );
 
 		goto on_error;
@@ -536,7 +538,7 @@ on_error:
 
 /* Retrieves the name size of the file IO handle
  * The name size includes the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_get_name_size_wide(
      libbfio_file_io_handle_t *file_io_handle,
@@ -576,7 +578,7 @@ int libbfio_file_io_handle_get_name_size_wide(
 
 /* Retrieves the name of the file IO handle
  * The name size should include the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_get_name_wide(
      libbfio_file_io_handle_t *file_io_handle,
@@ -617,7 +619,7 @@ int libbfio_file_io_handle_get_name_wide(
 }
 
 /* Sets the name for the file IO handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libbfio_file_io_handle_set_name_wide(
      libbfio_file_io_handle_t *file_io_handle,
@@ -650,20 +652,21 @@ int libbfio_file_io_handle_set_name_wide(
 
 		return( -1 );
 	}
-	if( name_length == 0 )
+	if( ( name_length == 0 )
+	 || ( name_length > ( (size_t) SSIZE_MAX - 1 ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
-		 "%s: invalid name length is zero.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid name length value out of bounds.",
 		 function );
 
 		return( -1 );
 	}
 	if( file_io_handle->name != NULL )
 	{
-		result = libcfile_file_is_open(
+		result = libbfio_io_backend_file_is_open(
 		          file_io_handle->file,
 		          error );
 
@@ -692,8 +695,8 @@ int libbfio_file_io_handle_set_name_wide(
 		memory_free(
 		  file_io_handle->name );
 
-		 file_io_handle->name      = NULL;
-		 file_io_handle->name_size = 0;
+		file_io_handle->name      = NULL;
+		file_io_handle->name_size = 0;
 	}
 	if( libbfio_system_string_size_from_wide_string(
 	     name,
@@ -710,13 +713,14 @@ int libbfio_file_io_handle_set_name_wide(
 
 		goto on_error;
 	}
-	if( file_io_handle->name_size > ( (size_t) SSIZE_MAX / sizeof( system_character_t ) ) )
+	if( ( file_io_handle->name_size == 0 )
+	 || ( file_io_handle->name_size > ( (size_t) SSIZE_MAX / sizeof( system_character_t ) ) ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid file IO handle - name size value exceeds maximum.",
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid file IO handle - name size value out of bounds.",
 		 function );
 
 		goto on_error;
@@ -802,13 +806,13 @@ int libbfio_file_io_handle_open(
 		return( -1 );
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libcfile_file_open_wide(
+	result = libbfio_io_backend_file_open_wide(
 	          file_io_handle->file,
 	          file_io_handle->name,
 	          access_flags,
 	          error );
 #else
-	result = libcfile_file_open(
+	result = libbfio_io_backend_file_open(
 	          file_io_handle->file,
 	          file_io_handle->name,
 	          access_flags,
@@ -862,7 +866,7 @@ int libbfio_file_io_handle_close(
 
 		return( -1 );
 	}
-	if( libcfile_file_close(
+	if( libbfio_io_backend_file_close(
 	     file_io_handle->file,
 	     error ) != 0 )
 	{
@@ -890,7 +894,7 @@ ssize_t libbfio_file_io_handle_read_buffer(
          size_t size,
          libcerror_error_t **error )
 {
-	static char *function = "libbfio_file_read_buffer";
+	static char *function = "libbfio_file_io_handle_read_buffer";
 	ssize_t read_count    = 0;
 
 	if( file_io_handle == NULL )
@@ -915,7 +919,7 @@ ssize_t libbfio_file_io_handle_read_buffer(
 
 		return( -1 );
 	}
-	read_count = libcfile_file_read_buffer(
+	read_count = libbfio_io_backend_file_read_buffer(
 	              file_io_handle->file,
 	              buffer,
 	              size,
@@ -970,7 +974,7 @@ ssize_t libbfio_file_io_handle_write_buffer(
 
 		return( -1 );
 	}
-	write_count = libcfile_file_write_buffer(
+	write_count = libbfio_io_backend_file_write_buffer(
 	               file_io_handle->file,
 	               buffer,
 	               size,
@@ -1025,7 +1029,7 @@ off64_t libbfio_file_io_handle_seek_offset(
 
 		return( -1 );
 	}
-	seek_offset = libcfile_file_seek_offset(
+	seek_offset = libbfio_io_backend_file_seek_offset(
 	               file_io_handle->file,
 	               offset,
 	               whence,
@@ -1080,11 +1084,11 @@ int libbfio_file_io_handle_exists(
 		return( -1 );
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libcfile_file_exists_wide(
+	result = libbfio_io_backend_file_exists_wide(
 	          file_io_handle->name,
 	          error );
 #else
-	result = libcfile_file_exists(
+	result = libbfio_io_backend_file_exists(
 	          file_io_handle->name,
 	          error );
 #endif
@@ -1124,7 +1128,7 @@ int libbfio_file_io_handle_is_open(
 
 		return( -1 );
 	}
-	result = libcfile_file_is_open(
+	result = libbfio_io_backend_file_is_open(
 	          file_io_handle->file,
 	          error );
 
@@ -1174,7 +1178,7 @@ int libbfio_file_io_handle_get_size(
 
 		return( -1 );
 	}
-	if( libcfile_file_get_size(
+	if( libbfio_io_backend_file_get_size(
 	     file_io_handle->file,
 	     size,
 	     error ) != 1 )

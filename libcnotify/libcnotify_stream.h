@@ -1,7 +1,7 @@
 /*
  * Notification stream functions
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -33,6 +33,9 @@
 #if defined( __cplusplus )
 extern "C" {
 #endif
+
+LIBCNOTIFY_INTERNAL \
+FILE *libcnotify_stream;
 
 LIBCNOTIFY_EXTERN \
 int libcnotify_stream_set(

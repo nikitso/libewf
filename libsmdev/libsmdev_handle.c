@@ -1,7 +1,7 @@
 /*
  * Handle functions
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -357,7 +357,7 @@ on_error:
 }
 
 /* Frees a handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_free(
      libsmdev_handle_t **handle,
@@ -690,6 +690,8 @@ int libsmdev_handle_open(
 			goto on_error;
 		}
 	}
+#if !defined( __CYGWIN__ )
+
 	/* Use this function to double the read-ahead system buffer on POSIX system
 	 * This provides for some additional performance
 	 */
@@ -707,6 +709,8 @@ int libsmdev_handle_open(
 
 		goto on_error;
 	}
+#endif /* !defined( __CYGWIN__ ) */
+
 	return( 1 );
 
 on_error:
@@ -932,6 +936,8 @@ int libsmdev_handle_open_wide(
 			goto on_error;
 		}
 	}
+#if !defined( __CYGWIN__ )
+
 	/* Use this function to double the read-ahead system buffer on POSIX system
 	 * This provides for some additional performance
 	 */
@@ -949,6 +955,8 @@ int libsmdev_handle_open_wide(
 
 		goto on_error;
 	}
+#endif /* !defined( __CYGWIN__ ) */
+
 	return( 1 );
 
 on_error:
@@ -972,7 +980,7 @@ on_error:
 #endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
 
 /* Closes a device handle
- * Returns the 0 if succesful or -1 on error
+ * Returns the 0 if successful or -1 on error
  */
 int libsmdev_handle_close(
      libsmdev_handle_t *handle,
@@ -995,34 +1003,42 @@ int libsmdev_handle_close(
 	}
 	internal_handle = (libsmdev_internal_handle_t *) handle;
 
-	if( internal_handle->device_file != NULL )
+	if( internal_handle->device_file == NULL )
 	{
-		if( libcfile_file_close(
-		     internal_handle->device_file,
-		     error ) != 0 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_IO,
-			 LIBCERROR_IO_ERROR_CLOSE_FAILED,
-			 "%s: unable to close device file.",
-			 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: invalid handle - missing device file.",
+		 function );
 
-			result = -1;
-		}
-		if( libcfile_file_free(
-		     &( internal_handle->device_file ),
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-			 "%s: unable to free device file.",
-			 function );
+		return( -1 );
+	}
+	if( libcfile_file_close(
+	     internal_handle->device_file,
+	     error ) != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "%s: unable to close device file.",
+		 function );
 
-			result = -1;
-		}
+		result = -1;
+	}
+	if( libcfile_file_free(
+	     &( internal_handle->device_file ),
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+		 "%s: unable to free device file.",
+		 function );
+
+		result = -1;
 	}
 	internal_handle->offset                = 0;
 	internal_handle->bytes_per_sector      = 0;
@@ -1842,7 +1858,7 @@ int libsmdev_handle_get_offset(
 
 /* Retrieves the filename size of the file handle
  * The filename size includes the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_get_filename_size(
      libsmdev_handle_t *handle,
@@ -1949,7 +1965,7 @@ int libsmdev_handle_get_filename_size(
 
 /* Retrieves the filename of the file handle
  * The filename size should include the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_get_filename(
      libsmdev_handle_t *handle,
@@ -2139,7 +2155,7 @@ int libsmdev_handle_get_filename(
 }
 
 /* Sets the filename for the file handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_set_filename(
      libsmdev_handle_t *handle,
@@ -2225,13 +2241,13 @@ int libsmdev_handle_set_filename(
 #if SIZEOF_WCHAR_T == 4
 		result = libuna_utf32_string_size_from_utf8(
 		          (libuna_utf8_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          &( internal_handle->filename_size ),
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_utf16_string_size_from_utf8(
 		          (libuna_utf8_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          &( internal_handle->filename_size ),
 		          error );
 #else
@@ -2243,14 +2259,14 @@ int libsmdev_handle_set_filename(
 #if SIZEOF_WCHAR_T == 4
 		result = libuna_utf32_string_size_from_byte_stream(
 		          (uint8_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          &( internal_handle->filename_size ),
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_utf16_string_size_from_byte_stream(
 		          (uint8_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          &( internal_handle->filename_size ),
 		          error );
@@ -2294,14 +2310,14 @@ int libsmdev_handle_set_filename(
 		          (libuna_utf32_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (libuna_utf8_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_utf16_string_copy_from_utf8(
 		          (libuna_utf16_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (libuna_utf8_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #else
 #error Unsupported size of wchar_t
@@ -2314,7 +2330,7 @@ int libsmdev_handle_set_filename(
 		          (libuna_utf32_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (uint8_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          error );
 #elif SIZEOF_WCHAR_T == 2
@@ -2322,7 +2338,7 @@ int libsmdev_handle_set_filename(
 		          (libuna_utf16_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (uint8_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          error );
 #else
@@ -2376,7 +2392,7 @@ int libsmdev_handle_set_filename(
 
 /* Retrieves the filename size of the file handle
  * The filename size includes the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_get_filename_size_wide(
      libsmdev_handle_t *handle,
@@ -2483,7 +2499,7 @@ int libsmdev_handle_get_filename_size_wide(
 
 /* Retrieves the filename of the file handle
  * The filename size should include the end of string character
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_get_filename_wide(
      libsmdev_handle_t *handle,
@@ -2673,7 +2689,7 @@ int libsmdev_handle_get_filename_wide(
 }
 
 /* Sets the filename for the file handle
- * Returns 1 if succesful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libsmdev_handle_set_filename_wide(
      libsmdev_handle_t *handle,
@@ -2761,13 +2777,13 @@ int libsmdev_handle_set_filename_wide(
 #if SIZEOF_WCHAR_T == 4
 		result = libuna_utf8_string_size_from_utf32(
 		          (libuna_utf32_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          &( internal_handle->filename_size ),
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_utf8_string_size_from_utf16(
 		          (libuna_utf16_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          &( internal_handle->filename_size ),
 		          error );
 #else
@@ -2779,14 +2795,14 @@ int libsmdev_handle_set_filename_wide(
 #if SIZEOF_WCHAR_T == 4
 		result = libuna_byte_stream_size_from_utf32(
 		          (libuna_utf32_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          &( internal_handle->filename_size ),
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_byte_stream_size_from_utf16(
 		          (libuna_utf16_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          libclocale_codepage,
 		          &( internal_handle->filename_size ),
 		          error );
@@ -2851,14 +2867,14 @@ int libsmdev_handle_set_filename_wide(
 		          (libuna_utf8_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (libuna_utf32_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_utf8_string_copy_from_utf16(
 		          (libuna_utf8_character_t *) internal_handle->filename,
 		          internal_handle->filename_size,
 		          (libuna_utf16_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #else
 #error Unsupported size of wchar_t
@@ -2872,7 +2888,7 @@ int libsmdev_handle_set_filename_wide(
 		          internal_handle->filename_size,
 		          libclocale_codepage,
 		          (libuna_utf32_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #elif SIZEOF_WCHAR_T == 2
 		result = libuna_byte_stream_copy_from_utf16(
@@ -2880,7 +2896,7 @@ int libsmdev_handle_set_filename_wide(
 		          internal_handle->filename_size,
 		          libclocale_codepage,
 		          (libuna_utf16_character_t *) filename,
-		          filename_length + 1,
+		          filename_length,
 		          error );
 #else
 #error Unsupported size of wchar_t
@@ -3090,7 +3106,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set vendor.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->vendor[ 0 ] = 0;
 			}
 		}
 		if( ( (STORAGE_DEVICE_DESCRIPTOR *) response )->ProductIdOffset > 0 )
@@ -3114,7 +3144,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set model.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->model[ 0 ] = 0;
 			}
 		}
 		if( ( (STORAGE_DEVICE_DESCRIPTOR *) response )->SerialNumberOffset > 0 )
@@ -3138,7 +3182,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set serial number.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->serial_number[ 0 ] = 0;
 			}
 		}
 		internal_handle->removable = ( (STORAGE_DEVICE_DESCRIPTOR *) response )->RemovableMedia;
@@ -3247,7 +3305,7 @@ int libsmdev_internal_handle_determine_media_information(
 			libcnotify_printf(
 			 "\n" );
 		}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 	}
 #else
 #if defined( HAVE_SCSI_SG_H )
@@ -3353,7 +3411,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set vendor.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->vendor[ 0 ] = 0;
 			}
 		}
 		if( response_count >= 32 )
@@ -3374,7 +3446,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set model.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->model[ 0 ] = 0;
 			}
 		}
 		response_count = libsmdev_scsi_inquiry(
@@ -3435,7 +3521,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set serial number.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->serial_number[ 0 ] = 0;
 			}
 		}
 	}
@@ -3477,7 +3577,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set serial number.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->serial_number[ 0 ] = 0;
 			}
 			result = libsmdev_string_trim_copy_from_byte_stream(
 				  internal_handle->model,
@@ -3495,7 +3609,21 @@ int libsmdev_internal_handle_determine_media_information(
 				 "%s: unable to set model.",
 				 function );
 
-				goto on_error;
+#if defined( HAVE_DEBUG_OUTPUT )
+				if( libcnotify_verbose != 0 )
+				{
+					if( ( error != NULL )
+					 && ( *error != NULL ) )
+					{
+						libcnotify_print_error_backtrace(
+						 *error );
+					}
+				}
+#endif
+				libcerror_error_free(
+				 error );
+
+				internal_handle->model[ 0 ] = 0;
 			}
 			internal_handle->removable   = ( device_configuration.config & 0x0080 ) >> 7;
 			internal_handle->device_type = ( device_configuration.config & 0x1f00 ) >> 8;
@@ -3853,7 +3981,7 @@ on_error:
 }
 
 /* Retrieves the media size
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_get_media_size(
      libsmdev_handle_t *handle,
@@ -3922,7 +4050,7 @@ int libsmdev_handle_get_media_size(
 }
 
 /* Retrieves the number of bytes per sector
- * Returns the 1 if succesful, 0 if not or -1 on error
+ * Returns the 1 if successful, 0 if not or -1 on error
  */
 int libsmdev_handle_get_bytes_per_sector(
      libsmdev_handle_t *handle,
@@ -4828,7 +4956,7 @@ int libsmdev_handle_get_track(
 }
 
 /* Retrieves the number of read/write error retries
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_get_number_of_error_retries(
      libsmdev_handle_t *handle,
@@ -4868,7 +4996,7 @@ int libsmdev_handle_get_number_of_error_retries(
 }
 
 /* Sets the number of read/write error retries
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_set_number_of_error_retries(
      libsmdev_handle_t *handle,
@@ -4898,7 +5026,7 @@ int libsmdev_handle_set_number_of_error_retries(
 
 /* Retrieves the read/write error granularity
  * A value of 0 represents an error granularity of the entire buffer being read/written
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_get_error_granularity(
      libsmdev_handle_t *handle,
@@ -4939,7 +5067,7 @@ int libsmdev_handle_get_error_granularity(
 
 /* Sets the read/write error granularity
  * A value of 0 represents an error granularity of the entire buffer being read/written
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_set_error_granularity(
      libsmdev_handle_t *handle,
@@ -4979,7 +5107,7 @@ int libsmdev_handle_set_error_granularity(
 }
 
 /* Retrieves the read/write error flags
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_get_error_flags(
      libsmdev_handle_t *handle,
@@ -5019,7 +5147,7 @@ int libsmdev_handle_get_error_flags(
 }
 
 /* Sets the the read/write error flags
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmdev_handle_set_error_flags(
      libsmdev_handle_t *handle,

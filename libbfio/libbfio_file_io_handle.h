@@ -1,7 +1,7 @@
 /*
  * File IO handle functions
  *
- * Copyright (C) 2009-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2009-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -26,7 +26,7 @@
 #include <types.h>
 
 #include "libbfio_libcerror.h"
-#include "libbfio_libcfile.h"
+#include "libbfio_io_backend.h"
 
 #if defined( __cplusplus )
 extern "C" {
@@ -46,7 +46,7 @@ struct libbfio_file_io_handle
 
 	/* The file (handle)
 	 */
-	libcfile_file_t *file;
+	libbfio_io_backend_file_t *file;
 
 	/* The access flags
 	 */

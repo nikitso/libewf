@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Company>@Company@</Company>
+    <Copyright>@Copyright@</Copyright>
+    <Authors>@Company@</Authors>
+    <Version>9999.8888.7777</Version>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>LibEwf</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Description>P/Invoke wrapper of libewf: reads and writes Expert Witness Compression Format (EWF) images. The native library is in the package LibEWF.Native.</Description>
+    <PackageTags>ewf e01 forensics</PackageTags>
+    <PackageProjectUrl>https://github.com/nikitso/libewf</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nikitso/libewf.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="True" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

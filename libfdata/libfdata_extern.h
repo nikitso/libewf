@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -29,12 +29,6 @@
 #if !defined( HAVE_LOCAL_LIBFDATA )
 
 #include <libfdata/extern.h>
-
-#if defined( __CYGWIN__ )
-#define LIBFDATA_EXTERN_VARIABLE	extern
-#else
-#define LIBFDATA_EXTERN_VARIABLE	LIBFDATA_EXTERN
-#endif
 
 #else
 #define LIBFDATA_EXTERN		/* extern */

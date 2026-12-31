@@ -1,7 +1,7 @@
 /*
  * Bit-stream functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -26,6 +26,8 @@
 #include "libewf_bit_stream.h"
 #include "libewf_libcerror.h"
 
+/* TODO use memory alignment in bit stream */
+
 /* Creates a bit stream
  * Make sure the value bit_stream is referencing, is set to NULL
  * Returns 1 if successful or -1 on error
@@ -34,6 +36,8 @@ int libewf_bit_stream_initialize(
      libewf_bit_stream_t **bit_stream,
      const uint8_t *byte_stream,
      size_t byte_stream_size,
+     size_t byte_stream_offset,
+     uint8_t storage_type,
      libcerror_error_t **error )
 {
 	static char *function = "libewf_bit_stream_initialize";
@@ -66,7 +70,7 @@ int libewf_bit_stream_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: invalid byte stream value.",
+		 "%s: invalid byte stream.",
 		 function );
 
 		return( -1 );
@@ -77,7 +81,30 @@ int libewf_bit_stream_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: byte stream size value exceeds maximum.",
+		 "%s: invalid byte stream size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( byte_stream_offset > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid byte stream offset value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( storage_type != LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT )
+	 && ( storage_type != LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_FRONT_TO_BACK ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported storage type.",
 		 function );
 
 		return( -1 );
@@ -110,8 +137,10 @@ int libewf_bit_stream_initialize(
 
 		goto on_error;
 	}
-	( *bit_stream )->byte_stream      = byte_stream;
-	( *bit_stream )->byte_stream_size = byte_stream_size;
+	( *bit_stream )->byte_stream        = byte_stream;
+	( *bit_stream )->byte_stream_size   = byte_stream_size;
+	( *bit_stream )->byte_stream_offset = byte_stream_offset;
+	( *bit_stream )->storage_type       = storage_type;
 
 	return( 1 );
 
@@ -156,53 +185,6 @@ int libewf_bit_stream_free(
 	return( 1 );
 }
 
-/* Reads bits from the underlying byte stream
- * Returns 1 on success or -1 on error
- */
-int libewf_bit_stream_read(
-     libewf_bit_stream_t *bit_stream,
-     uint8_t number_of_bits,
-     libcerror_error_t **error )
-{
-	static char *function = "libewf_bit_stream_read";
-
-	if( bit_stream == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: invalid bit stream.",
-		 function );
-
-		return( -1 );
-	}
-	if( ( number_of_bits == 0 )
-	 || ( number_of_bits > 32 ) )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: number of bits value out of bounds.",
-		 function );
-
-		return( -1 );
-	}
-	while( bit_stream->bit_buffer_size < number_of_bits )
-	{
-		if( bit_stream->byte_stream_offset >= bit_stream->byte_stream_size )
-		{
-			break;
-		}
-		bit_stream->bit_buffer      |= (uint32_t) bit_stream->byte_stream[ bit_stream->byte_stream_offset ] << bit_stream->bit_buffer_size;
-		bit_stream->bit_buffer_size += 8;
-
-		bit_stream->byte_stream_offset += 1;
-	}
-	return( 1 );
-}
-
 /* Retrieves a value from the bit stream
  * Returns 1 on success or -1 on error
  */
@@ -212,8 +194,11 @@ int libewf_bit_stream_get_value(
      uint32_t *value_32bit,
      libcerror_error_t **error )
 {
-	static char *function     = "libewf_bit_stream_get_value";
-	uint32_t safe_value_32bit = 0;
+	static char *function            = "libewf_bit_stream_get_value";
+	uint32_t read_value_32bit        = 0;
+	uint32_t safe_value_32bit        = 0;
+	uint8_t read_number_of_bits      = 0;
+	uint8_t remaining_number_of_bits = 0;
 
 	if( bit_stream == NULL )
 	{
@@ -248,46 +233,78 @@ int libewf_bit_stream_get_value(
 
 		return( -1 );
 	}
-	if( number_of_bits == 0 )
-	{
-		*value_32bit = 0;
+	remaining_number_of_bits = number_of_bits;
 
-		return( 1 );
-	}
-	if( bit_stream->bit_buffer_size < number_of_bits )
+	while( remaining_number_of_bits > 0 )
 	{
-		if( libewf_bit_stream_read(
-		     bit_stream,
-		     number_of_bits,
-		     error ) != 1 )
+		while( ( remaining_number_of_bits > bit_stream->bit_buffer_size )
+		    && ( bit_stream->bit_buffer_size <= 24 ) )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_IO,
-			 LIBCERROR_IO_ERROR_READ_FAILED,
-			 "%s: unable to read bits.",
-			 function );
+			if( bit_stream->byte_stream_offset >= bit_stream->byte_stream_size )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+				 "%s: invalid byte stream offset value out of bounds.",
+				 function );
 
-			return( -1 );
+				return( -1 );
+			}
+			if( bit_stream->storage_type == LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT )
+			{
+				bit_stream->bit_buffer |= (uint32_t) bit_stream->byte_stream[ bit_stream->byte_stream_offset ] << bit_stream->bit_buffer_size;
+			}
+			else if( bit_stream->storage_type == LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_FRONT_TO_BACK )
+			{
+				bit_stream->bit_buffer <<= 8;
+				bit_stream->bit_buffer  |= bit_stream->byte_stream[ bit_stream->byte_stream_offset ];
+			}
+			bit_stream->bit_buffer_size    += 8;
+			bit_stream->byte_stream_offset += 1;
 		}
-	}
-	safe_value_32bit = bit_stream->bit_buffer;
+		if( remaining_number_of_bits < bit_stream->bit_buffer_size )
+		{
+			read_number_of_bits = remaining_number_of_bits;
+		}
+		else
+		{
+			read_number_of_bits = bit_stream->bit_buffer_size;
+		}
+		read_value_32bit = bit_stream->bit_buffer;
 
-	if( number_of_bits < 32 )
-	{
-		/* On VS 2008 32-bit "~( 0xfffffffUL << 32 )" does not behave as expected
-		 */
-		safe_value_32bit &= ~( 0xffffffffUL << number_of_bits );
-	}
-	bit_stream->bit_buffer_size -= number_of_bits;
+		if( remaining_number_of_bits < number_of_bits )
+		{
+			safe_value_32bit <<= remaining_number_of_bits;
+		}
+		if( bit_stream->storage_type == LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT )
+		{
+			if( read_number_of_bits < 32 )
+			{
+				/* On VS 2008 32-bit "~( 0xfffffffUL << 32 )" does not behave as expected
+				 */
+				read_value_32bit &= ~( 0xffffffffUL << read_number_of_bits );
 
-	if( bit_stream->bit_buffer_size == 0 )
-	{
-		bit_stream->bit_buffer = 0;
-	}
-	else
-	{
-		bit_stream->bit_buffer >>= number_of_bits;
+				bit_stream->bit_buffer >>= read_number_of_bits;
+			}
+			bit_stream->bit_buffer_size -= read_number_of_bits;
+		}
+		else if( bit_stream->storage_type == LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_FRONT_TO_BACK )
+		{
+			bit_stream->bit_buffer_size -= read_number_of_bits;
+			read_value_32bit           >>= bit_stream->bit_buffer_size;
+
+			if( bit_stream->bit_buffer_size > 0 )
+			{
+				bit_stream->bit_buffer &= 0xffffffffUL >> ( 32 - bit_stream->bit_buffer_size );
+			}
+		}
+		if( bit_stream->bit_buffer_size == 0 )
+		{
+			bit_stream->bit_buffer = 0;
+		}
+		safe_value_32bit         |= read_value_32bit;
+		remaining_number_of_bits -= read_number_of_bits;
 	}
 	*value_32bit = safe_value_32bit;
 

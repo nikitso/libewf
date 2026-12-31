@@ -64,10 +64,12 @@
     <_ProjectFileVersion>16.0.30623.7</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <LinkIncremental>false</LinkIncremental>
     <OutDir>$(SolutionDir)Release\$(PlatformTarget)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
     <OutDir>$(SolutionDir)Release\$(PlatformTarget)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
@@ -81,25 +83,27 @@
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+    <VcpkgUseMD>true</VcpkgUseMD>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <VcpkgInstalledDir>$(SolutionDir)..\..\.vcpkg_installed\$(ProjectName)\$(VcpkgTriplet)\</VcpkgInstalledDir>
+    <VcpkgInstalledDir>$(MSBuildThisFileDirectory)..\..\.vcpkg_installed\$(ProjectName)\$(Platform)\</VcpkgInstalledDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='VSDebug|Win32'">
-    <VcpkgInstalledDir>$(SolutionDir)..\..\.vcpkg_installed\$(ProjectName)\$(VcpkgTriplet)\</VcpkgInstalledDir>
+    <VcpkgInstalledDir>$(MSBuildThisFileDirectory)..\..\.vcpkg_installed\$(ProjectName)\$(Platform)\</VcpkgInstalledDir>
     <VcpkgConfiguration>Debug</VcpkgConfiguration>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <VcpkgInstalledDir>$(SolutionDir)..\..\.vcpkg_installed\$(ProjectName)\$(VcpkgTriplet)\</VcpkgInstalledDir>
+    <VcpkgInstalledDir>$(MSBuildThisFileDirectory)..\..\.vcpkg_installed\$(ProjectName)\$(Platform)\</VcpkgInstalledDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='VSDebug|x64'">
-    <VcpkgInstalledDir>$(SolutionDir)..\..\.vcpkg_installed\$(ProjectName)\$(VcpkgTriplet)\</VcpkgInstalledDir>
+    <VcpkgInstalledDir>$(MSBuildThisFileDirectory)..\..\.vcpkg_installed\$(ProjectName)\$(Platform)\</VcpkgInstalledDir>
     <VcpkgConfiguration>Debug</VcpkgConfiguration>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <AdditionalIncludeDirectories>..\..\include;..\..\common;..\..\libcerror;..\..\libcthreads;..\..\libcdata;..\..\libclocale;..\..\libcnotify;..\..\libcsplit;..\..\libuna;..\..\libcfile;..\..\libcpath;..\..\libbfio;..\..\libfcache;..\..\libfdata;..\..\libfdatetime;..\..\libfguid;..\..\libfvalue;..\..\libhmac;..\..\libcaes;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;ZLIB_DLL;BZ_DLL;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;HAVE_ZLIB;HAVE_ZLIB_COMPRESS2;HAVE_ZLIB_UNCOMPRESS;HAVE_BZLIB;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <WarningLevel>Level4</WarningLevel>
       <CompileAs>CompileAsC</CompileAs>
@@ -117,7 +121,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <AdditionalIncludeDirectories>..\..\include;..\..\common;..\..\libcerror;..\..\libcthreads;..\..\libcdata;..\..\libclocale;..\..\libcnotify;..\..\libcsplit;..\..\libuna;..\..\libcfile;..\..\libcpath;..\..\libbfio;..\..\libfcache;..\..\libfdata;..\..\libfdatetime;..\..\libfguid;..\..\libfvalue;..\..\libhmac;..\..\libcaes;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;ZLIB_DLL;BZ_DLL;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;HAVE_ZLIB;HAVE_ZLIB_COMPRESS2;HAVE_ZLIB_UNCOMPRESS;HAVE_BZLIB;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <WarningLevel>Level4</WarningLevel>
       <CompileAs>CompileAsC</CompileAs>
@@ -135,7 +139,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\include;..\..\common;..\..\libcerror;..\..\libcthreads;..\..\libcdata;..\..\libclocale;..\..\libcnotify;..\..\libcsplit;..\..\libuna;..\..\libcfile;..\..\libcpath;..\..\libbfio;..\..\libfcache;..\..\libfdata;..\..\libfdatetime;..\..\libfguid;..\..\libfvalue;..\..\libhmac;..\..\libcaes;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;ZLIB_DLL;BZ_DLL;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;HAVE_ZLIB;HAVE_ZLIB_COMPRESS2;HAVE_ZLIB_UNCOMPRESS;HAVE_BZLIB;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <SmallerTypeCheck>true</SmallerTypeCheck>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -158,7 +162,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\include;..\..\common;..\..\libcerror;..\..\libcthreads;..\..\libcdata;..\..\libclocale;..\..\libcnotify;..\..\libcsplit;..\..\libuna;..\..\libcfile;..\..\libcpath;..\..\libbfio;..\..\libfcache;..\..\libfdata;..\..\libfdatetime;..\..\libfguid;..\..\libfvalue;..\..\libhmac;..\..\libcaes;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;ZLIB_DLL;BZ_DLL;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_DEPRECATE;HAVE_LOCAL_LIBCERROR;HAVE_LOCAL_LIBCTHREADS;HAVE_LOCAL_LIBCDATA;HAVE_LOCAL_LIBCLOCALE;HAVE_LOCAL_LIBCNOTIFY;HAVE_LOCAL_LIBCSPLIT;HAVE_LOCAL_LIBUNA;HAVE_LOCAL_LIBCFILE;HAVE_LOCAL_LIBCPATH;HAVE_LOCAL_LIBBFIO;HAVE_LOCAL_LIBFCACHE;HAVE_LOCAL_LIBFDATA;HAVE_LOCAL_LIBFDATETIME;HAVE_LOCAL_LIBFGUID;HAVE_LOCAL_LIBFVALUE;HAVE_LOCAL_LIBHMAC;HAVE_LOCAL_LIBCAES;HAVE_WRITE_SUPPORT;HAVE_ZLIB;HAVE_ZLIB_COMPRESS2;HAVE_ZLIB_UNCOMPRESS;HAVE_BZLIB;LIBEWF_DLL_EXPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <SmallerTypeCheck>true</SmallerTypeCheck>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -182,6 +186,7 @@
     <ClCompile Include="..\..\libewf\libewf_analytical_data.c" />
     <ClCompile Include="..\..\libewf\libewf_attribute.c" />
     <ClCompile Include="..\..\libewf\libewf_bit_stream.c" />
+    <ClCompile Include="..\..\libewf\libewf_buffer_data_handle.c" />
     <ClCompile Include="..\..\libewf\libewf_case_data.c" />
     <ClCompile Include="..\..\libewf\libewf_case_data_section.c" />
     <ClCompile Include="..\..\libewf\libewf_checksum.c" />
@@ -191,6 +196,7 @@
     <ClCompile Include="..\..\libewf\libewf_chunk_table.c" />
     <ClCompile Include="..\..\libewf\libewf_compression.c" />
     <ClCompile Include="..\..\libewf\libewf_data_chunk.c" />
+    <ClCompile Include="..\..\libewf\libewf_data_stream.c" />
     <ClCompile Include="..\..\libewf\libewf_date_time.c" />
     <ClCompile Include="..\..\libewf\libewf_date_time_values.c" />
     <ClCompile Include="..\..\libewf\libewf_debug.c" />
@@ -200,8 +206,9 @@
     <ClCompile Include="..\..\libewf\libewf_digest_section.c" />
     <ClCompile Include="..\..\libewf\libewf_error.c" />
     <ClCompile Include="..\..\libewf\libewf_error2_section.c" />
-    <ClCompile Include="..\..\libewf\libewf_filename.c" />
+    <ClCompile Include="..\..\libewf\libewf_extent.c" />
     <ClCompile Include="..\..\libewf\libewf_file_entry.c" />
+    <ClCompile Include="..\..\libewf\libewf_filename.c" />
     <ClCompile Include="..\..\libewf\libewf_handle.c" />
     <ClCompile Include="..\..\libewf\libewf_hash_sections.c" />
     <ClCompile Include="..\..\libewf\libewf_hash_values.c" />
@@ -210,10 +217,12 @@
     <ClCompile Include="..\..\libewf\libewf_huffman_tree.c" />
     <ClCompile Include="..\..\libewf\libewf_io_handle.c" />
     <ClCompile Include="..\..\libewf\libewf_lef_extended_attribute.c" />
+    <ClCompile Include="..\..\libewf\libewf_lef_extent.c" />
     <ClCompile Include="..\..\libewf\libewf_lef_file_entry.c" />
     <ClCompile Include="..\..\libewf\libewf_lef_permission.c" />
     <ClCompile Include="..\..\libewf\libewf_lef_source.c" />
     <ClCompile Include="..\..\libewf\libewf_lef_subject.c" />
+    <ClCompile Include="..\..\libewf\libewf_line_reader.c" />
     <ClCompile Include="..\..\libewf\libewf_ltree_section.c" />
     <ClCompile Include="..\..\libewf\libewf_md5_hash_section.c" />
     <ClCompile Include="..\..\libewf\libewf_media_values.c" />
@@ -222,6 +231,7 @@
     <ClCompile Include="..\..\libewf\libewf_read_io_handle.c" />
     <ClCompile Include="..\..\libewf\libewf_restart_data.c" />
     <ClCompile Include="..\..\libewf\libewf_section.c" />
+    <ClCompile Include="..\..\libewf\libewf_section_data_handle.c" />
     <ClCompile Include="..\..\libewf\libewf_section_descriptor.c" />
     <ClCompile Include="..\..\libewf\libewf_sector_range.c" />
     <ClCompile Include="..\..\libewf\libewf_sector_range_list.c" />
@@ -230,11 +240,12 @@
     <ClCompile Include="..\..\libewf\libewf_serialized_string.c" />
     <ClCompile Include="..\..\libewf\libewf_session_section.c" />
     <ClCompile Include="..\..\libewf\libewf_sha1_hash_section.c" />
-    <ClCompile Include="..\..\libewf\libewf_single_files.c" />
     <ClCompile Include="..\..\libewf\libewf_single_file_tree.c" />
+    <ClCompile Include="..\..\libewf\libewf_single_files.c" />
     <ClCompile Include="..\..\libewf\libewf_source.c" />
     <ClCompile Include="..\..\libewf\libewf_support.c" />
     <ClCompile Include="..\..\libewf\libewf_table_section.c" />
+    <ClCompile Include="..\..\libewf\libewf_value_reader.c" />
     <ClCompile Include="..\..\libewf\libewf_value_table.c" />
     <ClCompile Include="..\..\libewf\libewf_volume_section.c" />
     <ClCompile Include="..\..\libewf\libewf_write_io_handle.c" />
@@ -254,6 +265,7 @@
     <ClInclude Include="..\..\libewf\libewf_analytical_data.h" />
     <ClInclude Include="..\..\libewf\libewf_attribute.h" />
     <ClInclude Include="..\..\libewf\libewf_bit_stream.h" />
+    <ClInclude Include="..\..\libewf\libewf_buffer_data_handle.h" />
     <ClInclude Include="..\..\libewf\libewf_case_data.h" />
     <ClInclude Include="..\..\libewf\libewf_case_data_section.h" />
     <ClInclude Include="..\..\libewf\libewf_checksum.h" />
@@ -264,6 +276,7 @@
     <ClInclude Include="..\..\libewf\libewf_codepage.h" />
     <ClInclude Include="..\..\libewf\libewf_compression.h" />
     <ClInclude Include="..\..\libewf\libewf_data_chunk.h" />
+    <ClInclude Include="..\..\libewf\libewf_data_stream.h" />
     <ClInclude Include="..\..\libewf\libewf_date_time.h" />
     <ClInclude Include="..\..\libewf\libewf_date_time_values.h" />
     <ClInclude Include="..\..\libewf\libewf_debug.h" />
@@ -274,9 +287,10 @@
     <ClInclude Include="..\..\libewf\libewf_digest_section.h" />
     <ClInclude Include="..\..\libewf\libewf_error.h" />
     <ClInclude Include="..\..\libewf\libewf_error2_section.h" />
+    <ClInclude Include="..\..\libewf\libewf_extent.h" />
     <ClInclude Include="..\..\libewf\libewf_extern.h" />
-    <ClInclude Include="..\..\libewf\libewf_filename.h" />
     <ClInclude Include="..\..\libewf\libewf_file_entry.h" />
+    <ClInclude Include="..\..\libewf\libewf_filename.h" />
     <ClInclude Include="..\..\libewf\libewf_handle.h" />
     <ClInclude Include="..\..\libewf\libewf_hash_sections.h" />
     <ClInclude Include="..\..\libewf\libewf_hash_values.h" />
@@ -285,6 +299,7 @@
     <ClInclude Include="..\..\libewf\libewf_huffman_tree.h" />
     <ClInclude Include="..\..\libewf\libewf_io_handle.h" />
     <ClInclude Include="..\..\libewf\libewf_lef_extended_attribute.h" />
+    <ClInclude Include="..\..\libewf\libewf_lef_extent.h" />
     <ClInclude Include="..\..\libewf\libewf_lef_file_entry.h" />
     <ClInclude Include="..\..\libewf\libewf_lef_permission.h" />
     <ClInclude Include="..\..\libewf\libewf_lef_source.h" />
@@ -293,7 +308,6 @@
     <ClInclude Include="..\..\libewf\libewf_libcaes.h" />
     <ClInclude Include="..\..\libewf\libewf_libcdata.h" />
     <ClInclude Include="..\..\libewf\libewf_libcerror.h" />
-    <ClInclude Include="..\..\libewf\libewf_libcfile.h" />
     <ClInclude Include="..\..\libewf\libewf_libclocale.h" />
     <ClInclude Include="..\..\libewf\libewf_libcnotify.h" />
     <ClInclude Include="..\..\libewf\libewf_libcthreads.h" />
@@ -303,6 +317,7 @@
     <ClInclude Include="..\..\libewf\libewf_libfvalue.h" />
     <ClInclude Include="..\..\libewf\libewf_libhmac.h" />
     <ClInclude Include="..\..\libewf\libewf_libuna.h" />
+    <ClInclude Include="..\..\libewf\libewf_line_reader.h" />
     <ClInclude Include="..\..\libewf\libewf_ltree_section.h" />
     <ClInclude Include="..\..\libewf\libewf_md5_hash_section.h" />
     <ClInclude Include="..\..\libewf\libewf_media_values.h" />
@@ -311,6 +326,7 @@
     <ClInclude Include="..\..\libewf\libewf_read_io_handle.h" />
     <ClInclude Include="..\..\libewf\libewf_restart_data.h" />
     <ClInclude Include="..\..\libewf\libewf_section.h" />
+    <ClInclude Include="..\..\libewf\libewf_section_data_handle.h" />
     <ClInclude Include="..\..\libewf\libewf_section_descriptor.h" />
     <ClInclude Include="..\..\libewf\libewf_sector_range.h" />
     <ClInclude Include="..\..\libewf\libewf_sector_range_list.h" />
@@ -319,13 +335,14 @@
     <ClInclude Include="..\..\libewf\libewf_serialized_string.h" />
     <ClInclude Include="..\..\libewf\libewf_session_section.h" />
     <ClInclude Include="..\..\libewf\libewf_sha1_hash_section.h" />
-    <ClInclude Include="..\..\libewf\libewf_single_files.h" />
     <ClInclude Include="..\..\libewf\libewf_single_file_tree.h" />
+    <ClInclude Include="..\..\libewf\libewf_single_files.h" />
     <ClInclude Include="..\..\libewf\libewf_source.h" />
     <ClInclude Include="..\..\libewf\libewf_support.h" />
     <ClInclude Include="..\..\libewf\libewf_table_section.h" />
     <ClInclude Include="..\..\libewf\libewf_types.h" />
     <ClInclude Include="..\..\libewf\libewf_unused.h" />
+    <ClInclude Include="..\..\libewf\libewf_value_reader.h" />
     <ClInclude Include="..\..\libewf\libewf_value_table.h" />
     <ClInclude Include="..\..\libewf\libewf_volume_section.h" />
     <ClInclude Include="..\..\libewf\libewf_write_io_handle.h" />

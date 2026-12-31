@@ -3,7 +3,7 @@
 	ProjectType="Visual C++"
 	Version="9,00"
 	Name="ewf_test_huffman_tree"
-	ProjectGUID="{79C30C18-9003-4585-8FA7-248ACD588FC1}"
+	ProjectGUID="{D9B44CEE-52E8-4669-83C8-8B0B91DF0A2E}"
 	RootNamespace="ewf_test_huffman_tree"
 	Keyword="Win32Proj"
 	TargetFrameworkVersion="131072"

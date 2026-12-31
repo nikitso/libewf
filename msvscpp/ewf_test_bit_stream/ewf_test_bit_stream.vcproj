@@ -3,7 +3,7 @@
 	ProjectType="Visual C++"
 	Version="9,00"
 	Name="ewf_test_bit_stream"
-	ProjectGUID="{A220E732-C828-448C-9A8A-10DD5A7205AA}"
+	ProjectGUID="{536630A9-1462-479C-8153-D807E3C24167}"
 	RootNamespace="ewf_test_bit_stream"
 	Keyword="Win32Proj"
 	TargetFrameworkVersion="131072"

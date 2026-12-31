@@ -1,7 +1,7 @@
 /*
  * Codepage functions
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -32,12 +32,8 @@
 extern "C" {
 #endif
 
-#if defined( __CYGWIN__ ) && ( __GNUC__ < 10 )
-int libclocale_codepage;
-#else
 LIBCLOCALE_EXTERN_VARIABLE \
 int libclocale_codepage;
-#endif
 
 LIBCLOCALE_EXTERN \
 int libclocale_codepage_get(

@@ -1,7 +1,7 @@
 /*
  * Library lef_extended_attribute type test program
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -1681,7 +1681,6 @@ on_error:
 	}
 	return( 0 );
 }
-
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEWF_DLL_IMPORT ) */
 

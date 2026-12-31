@@ -1,7 +1,7 @@
 /*
  * Information file functions
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -278,11 +278,11 @@ int libsmraw_information_file_open(
 	}
 	if( ( access_flags & LIBSMRAW_ACCESS_FLAG_WRITE ) != 0 )
 	{
-		mode = FILE_STREAM_OPEN_WRITE;
+		mode = (system_character_t *) FILE_STREAM_OPEN_WRITE;
 	}
 	else
 	{
-		mode = FILE_STREAM_OPEN_READ;
+		mode = (system_character_t *) FILE_STREAM_OPEN_READ;
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	information_file->file_stream = file_stream_open_wide(
@@ -310,7 +310,7 @@ int libsmraw_information_file_open(
 }
 
 /* Closes the information file
- * Returns the 0 if succesful or -1 on error
+ * Returns the 0 if successful or -1 on error
  */
 int libsmraw_information_file_close(
      libsmraw_information_file_t *information_file,
@@ -356,7 +356,7 @@ int libsmraw_information_file_close(
 }
 
 /* Reads a section with its values from the information file
- * Returns the 1 if succesful, 0 if no such section or -1 on error
+ * Returns the 1 if successful, 0 if no such section or -1 on error
  */
 int libsmraw_information_file_read_section(
      libsmraw_information_file_t *information_file,
@@ -497,8 +497,7 @@ int libsmraw_information_file_read_section(
 			       section_identifier_length ) == 0 )
 			 && ( input_string[ input_string_index + section_identifier_length + 2 ] == '>' ) )
 			{
-				in_section = 0;
-				result     = 1;
+				result = 1;
 
 				break;
 			}
@@ -537,13 +536,17 @@ int libsmraw_information_file_read_section(
 					}
 					input_string_index++;
 				}
+				if( input_string_index >= 128 )
+				{
+					break;
+				}
 				/* Check if there is a supported value identifier
 				 */
 				if( input_string[ input_string_index ] != '>' )
 				{
 					continue;
 				}
-				/* Make sure the value identifier is terminated by an end of string
+				/* Make sure the value identifier is terminated by an end of string character
 				 */
 				input_string[ input_string_index ] = 0;
 
@@ -564,6 +567,10 @@ int libsmraw_information_file_read_section(
 					value_data_length++;
 
 					input_string_index++;
+				}
+				if( input_string_index >= 128 )
+				{
+					break;
 				}
 				/* Check if there is a supported value
 				 */
@@ -686,7 +693,7 @@ on_error:
 }
 
 /* Write a section with its values to the information file
- * Returns the 1 if succesful or -1 on error
+ * Returns the 1 if successful or -1 on error
  */
 int libsmraw_information_file_write_section(
      libsmraw_information_file_t *information_file,

@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2013-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2013-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,17 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCDATETIME_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCDATETIME_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCDATETIME_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCDATETIME for local use of libcdatetime
  */
 #if !defined( HAVE_LOCAL_LIBCDATETIME )
 
 #include <libcdatetime/extern.h>
 
-#define LIBCDATETIME_EXTERN_VARIABLE	LIBCDATETIME_EXTERN
-
 #else
 #define LIBCDATETIME_EXTERN		/* extern */
-#define LIBCDATETIME_EXTERN_VARIABLE	extern
+#define LIBCDATETIME_EXTERN_VARIABLE	LIBCDATETIME_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCDATETIME ) */
 

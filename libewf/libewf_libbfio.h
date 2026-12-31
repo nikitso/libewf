@@ -1,7 +1,7 @@
 /*
  * The libbfio header wrapper
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -33,6 +33,7 @@
 #include <libbfio_file_pool.h>
 #include <libbfio_file_range.h>
 #include <libbfio_handle.h>
+#include <libbfio_io_backend.h>
 #include <libbfio_memory_range.h>
 #include <libbfio_pool.h>
 #include <libbfio_types.h>

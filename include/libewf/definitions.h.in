@@ -1,7 +1,7 @@
 /*
  * Definitions for libewf
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -70,6 +70,7 @@ enum LIBEWF_FORMAT
 	LIBEWF_FORMAT_LOGICAL_ENCASE5				= 0x10,
 	LIBEWF_FORMAT_LOGICAL_ENCASE6				= 0x11,
 	LIBEWF_FORMAT_LOGICAL_ENCASE7				= 0x12,
+	LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1			= 0x13,
 
 	LIBEWF_FORMAT_LINEN5					= 0x25,
 	LIBEWF_FORMAT_LINEN6					= 0x26,
@@ -230,7 +231,7 @@ enum LIBEWF_FILE_ENTRY_FLAGS
 
 /* The (single) file entry name separator
  */
-#define LIBEWF_SEPARATOR					'\\'
+#define LIBEWF_SEPARATOR					'\x09'
 
 #endif /* !defined( _LIBEWF_DEFINITIONS_H ) */
 

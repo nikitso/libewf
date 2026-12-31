@@ -1,7 +1,7 @@
 /*
  * AES de/encryption context functions
  *
- * Copyright (C) 2011-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -30,6 +30,10 @@
 #elif defined( HAVE_LIBCRYPTO ) && defined( HAVE_OPENSSL_EVP_H )
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#endif
+
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+#include <openssl/core_names.h>
 #endif
 
 #include "libcaes_context.h"
@@ -350,39 +354,6 @@ int libcaes_context_initialize(
 		goto on_error;
 	}
 #endif /* defined( HAVE_EVP_CIPHER_CTX_INIT ) */
-
-	if( EVP_CIPHER_CTX_set_padding(
-	     internal_context->evp_cipher_context,
-	     1 ) != 1 )
-	{
-		error_code = ERR_get_error();
-
-		ERR_error_string_n(
-		 error_code,
-		 error_string,
-		 256 );
-
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-		 "%s: unable to set padding in context with error: %s.",
-		 function,
-		 error_string );
-
-#if defined( HAVE_EVP_CIPHER_CTX_CLEANUP )
-		EVP_CIPHER_CTX_cleanup(
-		 &( internal_context->internal_evp_cipher_context ) );
-		ERR_remove_thread_state(
-		 NULL );
-#else
-		EVP_CIPHER_CTX_free(
-		 internal_context->evp_cipher_context );
-#endif
-		internal_context->evp_cipher_context = NULL;
-
-		goto on_error;
-	}
 #else
 	if( libcaes_tables_initialized == 0 )
 	{
@@ -667,6 +638,7 @@ int libcaes_initialize_tables(
 	uint16_t byte_index          = 0;
 	uint16_t table_index         = 0;
 	uint8_t byte_value           = 0;
+	uint8_t log_value            = 0;
 	uint8_t round_constant_index = 0;
 	uint8_t substitution_value   = 0;
 
@@ -723,6 +695,7 @@ int libcaes_initialize_tables(
 			byte_value = ( ( byte_value << 1 ) & 0xff ) ^ 0x1b;
 		}
 	}
+
 	/* Fill the forward and reverse S-boxes
 	 */
 	libcaes_forward_substitution_box[ 0x00 ] = 0x63;
@@ -800,30 +773,24 @@ int libcaes_initialize_tables(
 
 		if( substitution_value != 0 )
 		{
-			table_index  = logs_table[ 0x0b ];
-			table_index += logs_table[ substitution_value ];
-			table_index %= 255;
+			log_value = logs_table[ substitution_value ];
+
+			table_index = (logs_table[ 0x0b ] + log_value) % 255;
 
 			libcaes_reverse_table0[ byte_index ] ^= powers_table[ table_index ];
 			libcaes_reverse_table0[ byte_index ] <<= 8;
 
-			table_index  = logs_table[ 0x0d ];
-			table_index += logs_table[ substitution_value ];
-			table_index %= 255;
+			table_index = ( logs_table[ 0x0d ] + log_value ) % 255;
 
 			libcaes_reverse_table0[ byte_index ] ^= powers_table[ table_index ];
 			libcaes_reverse_table0[ byte_index ] <<= 8;
 
-			table_index  = logs_table[ 0x09 ];
-			table_index += logs_table[ substitution_value ];
-			table_index %= 255;
+			table_index = ( logs_table[ 0x09 ] + log_value ) % 255;
 
 			libcaes_reverse_table0[ byte_index ] ^= powers_table[ table_index ];
 			libcaes_reverse_table0[ byte_index ] <<= 8;
 
-			table_index  = logs_table[ 0x0e ];
-			table_index += logs_table[ substitution_value ];
-			table_index %= 255;
+			table_index = ( logs_table[ 0x0e ] + log_value ) % 255;
 
 			libcaes_reverse_table0[ byte_index ] ^= powers_table[ table_index ];
 		}
@@ -1283,20 +1250,10 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
 	/* Check if the input data size is a multitude of 16-byte
 	 */
-	if( ( input_data_size & (size_t) 0x0f ) != 0 )
+	if( ( ( input_data_size & (size_t) 0x0f ) != 0 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -1318,24 +1275,14 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -1409,7 +1356,16 @@ int libcaes_crypt_cbc(
 	uint8_t block_data[ EVP_MAX_BLOCK_LENGTH ];
 	char error_string[ 256 ];
 
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	OSSL_PARAM parameters[2];
+
+	EVP_CIPHER *cipher                           = NULL;
+	const char *cipher_string                    = NULL;
+	unsigned int padding                         = 0;
+#else
 	const EVP_CIPHER *cipher                     = NULL;
+#endif
+
 	libcaes_internal_context_t *internal_context = NULL;
 	static char *function                        = "libcaes_crypt_cbc";
 	unsigned long error_code                     = 0;
@@ -1428,6 +1384,19 @@ int libcaes_crypt_cbc(
 	}
 	internal_context = (libcaes_internal_context_t *) context;
 
+	if( ( internal_context->key_bit_size != 128 )
+	 && ( internal_context->key_bit_size != 192 )
+	 && ( internal_context->key_bit_size != 256 ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: invalid context - unsupported key bit size.",
+		 function );
+
+		return( -1 );
+	}
 	if( ( mode != LIBCAES_CRYPT_MODE_DECRYPT )
 	 && ( mode != LIBCAES_CRYPT_MODE_ENCRYPT ) )
 	{
@@ -1473,20 +1442,10 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) INT_MAX )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
 	/* Check if the input data size is a multitude of 16-byte
 	 */
-	if( ( input_data_size & (size_t) 0x0f ) != 0 )
+	if( ( ( input_data_size & (size_t) 0x0f ) != 0 )
+	 || ( input_data_size > (size_t) INT_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -1508,24 +1467,14 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) INT_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) INT_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -1542,8 +1491,89 @@ int libcaes_crypt_cbc(
 		 "%s: unable to clear input block data.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( EVP_CIPHER_CTX_reset(
+	     internal_context->evp_cipher_context ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to reset cipher context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+	if( internal_context->key_bit_size == 128 )
+	{
+		cipher_string = "AES-128-CBC";
+	}
+	else if( internal_context->key_bit_size == 192 )
+	{
+		cipher_string = "AES-192-CBC";
+	}
+	else if( internal_context->key_bit_size == 256 )
+	{
+		cipher_string = "AES-256-CBC";
+	}
+	cipher = EVP_CIPHER_fetch(
+	          NULL,
+	          cipher_string,
+	          NULL );
+
+	if( cipher == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: missing cipher.",
+		 function );
+
+		goto on_error;
+	}
+	parameters[0] = OSSL_PARAM_construct_uint(
+	                 OSSL_CIPHER_PARAM_PADDING,
+	                 &padding );
+
+	parameters[1] = OSSL_PARAM_construct_end();
+
+	if( EVP_CipherInit_ex2(
+	     internal_context->evp_cipher_context,
+	     cipher,
+	     (unsigned char *) internal_context->key,
+	     (unsigned char *) initialization_vector,
+	     mode,
+	     parameters ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to initialize cipher with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#else
 	if( internal_context->key_bit_size == 128 )
 	{
 		cipher = EVP_aes_128_cbc();
@@ -1579,8 +1609,31 @@ int libcaes_crypt_cbc(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
+	if( EVP_CIPHER_CTX_set_padding(
+	     internal_context->evp_cipher_context,
+	     1 ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set padding in context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#endif /* defined( HAVE_EVP_CIPHERINIT_EX2 ) */
+
 	if( EVP_CipherUpdate(
 	     internal_context->evp_cipher_context,
 	     (unsigned char *) output_data,
@@ -1603,7 +1656,7 @@ int libcaes_crypt_cbc(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
 	/* Just ignore the output of this function
 	 */
@@ -1612,7 +1665,21 @@ int libcaes_crypt_cbc(
 	 (unsigned char *) block_data,
 	 &safe_output_data_size );
 
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	EVP_CIPHER_free(
+	 cipher );
+#endif
 	return( 1 );
+
+on_error:
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( cipher != NULL )
+	{
+		EVP_CIPHER_free(
+		 cipher );
+	}
+#endif
+	return( -1 );
 }
 
 #else
@@ -1697,31 +1764,11 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
-		 function );
-
-		return( -1 );
-	}
 	/* Check if the input data size is a multitude of 16-byte
 	 */
-	if( ( input_data_size & (size_t) 0x0f ) != 0 )
+	if( ( ( input_data_size & (size_t) 0x0f ) != 0 )
+	 || ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -1743,24 +1790,14 @@ int libcaes_crypt_cbc(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value of bounds.",
 		 function );
 
 		return( -1 );
@@ -1954,6 +1991,10 @@ on_error:
 
 /* De- or encrypts a block of data using AES-CCM (Counter with CBC-MAC)
  * Note that the key must be set in encryption mode (LIBCAES_CRYPT_MODE_ENCRYPT) for both de- and encryption.
+ *
+ * WARNING: this function does not implement RFC 3610 compliant AES-CCM
+ * This function is deprecated use libcaes_crypt_ccm_ctr_only instead.
+ *
  * Returns 1 if successful or -1 on error
  */
 int libcaes_crypt_ccm(
@@ -2031,24 +2072,14 @@ int libcaes_crypt_ccm(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
+	if( ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid input data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2064,13 +2095,14 @@ int libcaes_crypt_ccm(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2244,6 +2276,295 @@ on_error:
 	return( -1 );
 }
 
+/* De- or encrypts a block of data using only the Counter (CTR) mode of AES-CCM (Counter with CBC-MAC)
+ * Note that the key must be set in encryption mode (LIBCAES_CRYPT_MODE_ENCRYPT) for both de- and encryption.
+ * Returns 1 if successful or -1 on error
+ */
+int libcaes_crypt_ccm_ctr_only(
+     libcaes_context_t *context,
+     int mode,
+     const uint8_t *nonce,
+     size_t nonce_size,
+     const uint8_t *input_data,
+     size_t input_data_size,
+     uint8_t *output_data,
+     size_t output_data_size,
+     libcerror_error_t **error )
+{
+	uint8_t block_data[ 16 ];
+	uint8_t internal_initialization_vector[ 16 ];
+
+	static char *function      = "libcaes_crypt_ccm_ctr_only";
+	size_t data_offset         = 0;
+	size_t remaining_data_size = 0;
+	uint8_t block_index        = 0;
+	uint8_t l_prime            = 0;
+
+	if( context == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid context.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( mode != LIBCAES_CRYPT_MODE_DECRYPT )
+	 && ( mode != LIBCAES_CRYPT_MODE_ENCRYPT ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported mode.",
+		 function );
+
+		return( -1 );
+	}
+	if( nonce == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid nonce.",
+		 function );
+
+		return( -1 );
+	}
+	if( nonce_size >= (size_t) 15 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid nonce size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( input_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid input data.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid input data size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( output_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid output data.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	l_prime = 15 - (uint8_t) nonce_size - 1;
+
+	/* The IV consists of:
+	 * 1 byte size value formatted as: 15 - nonce size - 1
+	 * a maximum of 14 bytes containing nonce bytes
+	 * 1 byte counter
+	 */
+	if( memory_set(
+	     internal_initialization_vector,
+	     0,
+	     16 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear initialization vector.",
+		 function );
+
+		goto on_error;
+	}
+	internal_initialization_vector[ 0 ] = l_prime;
+
+	if( memory_copy(
+	     &( internal_initialization_vector[ 1 ] ),
+	     nonce,
+	     nonce_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+		 "%s: unable to copy nonce to initialization vector.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_copy(
+	     output_data,
+	     input_data,
+	     input_data_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+		 "%s: unable to copy input data to output data.",
+		 function );
+
+		goto on_error;
+	}
+	while( data_offset <= ( input_data_size - 16 ) )
+	{
+		internal_initialization_vector[ 15 ] += 1;
+
+		if( libcaes_crypt_ecb(
+		     context,
+		     LIBCAES_CRYPT_MODE_ENCRYPT,
+		     internal_initialization_vector,
+		     16,
+		     block_data,
+		     16,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ENCRYPTION,
+			 LIBCERROR_ENCRYPTION_ERROR_ENCRYPT_FAILED,
+			 "%s: unable to encrypt initialization vector.",
+			 function );
+
+			goto on_error;
+		}
+#if defined( LIBCAES_UNFOLLED_LOOPS )
+		output_data[ data_offset++ ] ^= block_data[ 0 ];
+		output_data[ data_offset++ ] ^= block_data[ 1 ];
+		output_data[ data_offset++ ] ^= block_data[ 2 ];
+		output_data[ data_offset++ ] ^= block_data[ 3 ];
+		output_data[ data_offset++ ] ^= block_data[ 4 ];
+		output_data[ data_offset++ ] ^= block_data[ 5 ];
+		output_data[ data_offset++ ] ^= block_data[ 6 ];
+		output_data[ data_offset++ ] ^= block_data[ 7 ];
+		output_data[ data_offset++ ] ^= block_data[ 8 ];
+		output_data[ data_offset++ ] ^= block_data[ 9 ];
+		output_data[ data_offset++ ] ^= block_data[ 10 ];
+		output_data[ data_offset++ ] ^= block_data[ 11 ];
+		output_data[ data_offset++ ] ^= block_data[ 12 ];
+		output_data[ data_offset++ ] ^= block_data[ 13 ];
+		output_data[ data_offset++ ] ^= block_data[ 14 ];
+		output_data[ data_offset++ ] ^= block_data[ 15 ];
+#else
+		for( block_index = 0;
+		     block_index < 16;
+		     block_index++ )
+		{
+			output_data[ data_offset++ ] ^= block_data[ block_index ];
+		}
+#endif
+	}
+	if( data_offset < input_data_size )
+	{
+		remaining_data_size = input_data_size - data_offset;
+
+		internal_initialization_vector[ 15 ] += 1;
+
+		if( libcaes_crypt_ecb(
+		     context,
+		     LIBCAES_CRYPT_MODE_ENCRYPT,
+		     internal_initialization_vector,
+		     16,
+		     block_data,
+		     16,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ENCRYPTION,
+			 LIBCERROR_ENCRYPTION_ERROR_ENCRYPT_FAILED,
+			 "%s: unable to encrypt initialization vector.",
+			 function );
+
+			goto on_error;
+		}
+		for( block_index = 0;
+		     block_index < (uint8_t) remaining_data_size;
+		     block_index++ )
+		{
+			output_data[ data_offset++ ] ^= block_data[ block_index ];
+		}
+	}
+	if( memory_set(
+	     block_data,
+	     0,
+	     16 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear block data.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_set(
+	     internal_initialization_vector,
+	     0,
+	     16 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear initialization vector.",
+		 function );
+
+		goto on_error;
+	}
+	return( 1 );
+
+on_error:
+	memory_set(
+	 block_data,
+	 0,
+	 16 );
+
+	memory_set(
+	 internal_initialization_vector,
+	 0,
+	 16 );
+
+	return( -1 );
+}
+
 /* De- or encrypts a block of data using AES-CFB (Cipher Feedback Mode)
  * Note that the key must be set with mode LIBCAES_CRYPT_MODE_ENCRYPT
  * Returns 1 if successful or -1 on error
@@ -2311,31 +2632,11 @@ int libcaes_crypt_cfb(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
-		 function );
-
-		return( -1 );
-	}
 	/* Check if the input data size is a multitude of 16-byte
 	 */
-	if( ( input_data_size & (size_t) 0x0f ) != 0 )
+	if( ( ( input_data_size & (size_t) 0x0f ) != 0 )
+	 || ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -2357,24 +2658,14 @@ int libcaes_crypt_cfb(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size > input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-		 "%s: invalid ouput data size value exceeds input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2514,24 +2805,14 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
+	if( ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid input data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2547,24 +2828,14 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2604,11 +2875,19 @@ int libcaes_crypt_ecb(
 	uint8_t block_data[ EVP_MAX_BLOCK_LENGTH ];
 	char error_string[ 256 ];
 
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	OSSL_PARAM parameters[2];
+
+	EVP_CIPHER *cipher                           = NULL;
+	const char *cipher_string                    = NULL;
+	unsigned int padding                         = 0;
+#else
 	const EVP_CIPHER *cipher                     = NULL;
+#endif
+
 	libcaes_internal_context_t *internal_context = NULL;
 	static char *function                        = "libcaes_crypt_ecb";
 	unsigned long error_code                     = 0;
-	int result                                   = 1;
 	int safe_output_data_size                    = 0;
 
 	if( context == NULL )
@@ -2624,6 +2903,19 @@ int libcaes_crypt_ecb(
 	}
 	internal_context = (libcaes_internal_context_t *) context;
 
+	if( ( internal_context->key_bit_size != 128 )
+	 && ( internal_context->key_bit_size != 192 )
+	 && ( internal_context->key_bit_size != 256 ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: invalid context - unsupported key bit size.",
+		 function );
+
+		return( -1 );
+	}
 	if( ( mode != LIBCAES_CRYPT_MODE_DECRYPT )
 	 && ( mode != LIBCAES_CRYPT_MODE_ENCRYPT ) )
 	{
@@ -2647,24 +2939,14 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) INT_MAX )
+	if( ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) INT_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid input data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2680,24 +2962,14 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) INT_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) INT_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2714,8 +2986,89 @@ int libcaes_crypt_ecb(
 		 "%s: unable to clear block data.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( EVP_CIPHER_CTX_reset(
+	     internal_context->evp_cipher_context ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to reset cipher context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+	if( internal_context->key_bit_size == 128 )
+	{
+		cipher_string = "AES-128-ECB";
+	}
+	else if( internal_context->key_bit_size == 192 )
+	{
+		cipher_string = "AES-192-ECB";
+	}
+	else if( internal_context->key_bit_size == 256 )
+	{
+		cipher_string = "AES-256-ECB";
+	}
+	cipher = EVP_CIPHER_fetch(
+	          NULL,
+	          cipher_string,
+	          NULL );
+
+	if( cipher == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: missing cipher.",
+		 function );
+
+		goto on_error;
+	}
+	parameters[0] = OSSL_PARAM_construct_uint(
+	                 OSSL_CIPHER_PARAM_PADDING,
+	                 &padding );
+
+	parameters[1] = OSSL_PARAM_construct_end();
+
+	if( EVP_CipherInit_ex2(
+	     internal_context->evp_cipher_context,
+	     cipher,
+	     (unsigned char *) internal_context->key,
+	     NULL,
+	     mode,
+	     parameters ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to initialize cipher with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#else
 	if( internal_context->key_bit_size == 128 )
 	{
 		cipher = EVP_aes_128_ecb();
@@ -2751,8 +3104,31 @@ int libcaes_crypt_ecb(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
+	if( EVP_CIPHER_CTX_set_padding(
+	     internal_context->evp_cipher_context,
+	     1 ) != 1 )
+	{
+		error_code = ERR_get_error();
+
+		ERR_error_string_n(
+		 error_code,
+		 error_string,
+		 256 );
+
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set padding in context with error: %s.",
+		 function,
+		 error_string );
+
+		goto on_error;
+	}
+#endif /* defined( HAVE_EVP_CIPHERINIT_EX2 ) */
+
 	if( EVP_CipherUpdate(
 	     internal_context->evp_cipher_context,
 	     (unsigned char *) output_data,
@@ -2775,7 +3151,7 @@ int libcaes_crypt_ecb(
 		 function,
 		 error_string );
 
-		return( -1 );
+		goto on_error;
 	}
 	/* Just ignore the output of this function
 	 */
@@ -2784,7 +3160,21 @@ int libcaes_crypt_ecb(
 	 (unsigned char *) block_data,
 	 &safe_output_data_size );
 
-	return( result );
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	EVP_CIPHER_free(
+	 cipher );
+#endif
+	return( 1 );
+
+on_error:
+#if defined( HAVE_EVP_CIPHERINIT_EX2 )
+	if( cipher != NULL )
+	{
+		EVP_CIPHER_free(
+		 cipher );
+	}
+#endif
+	return( -1 );
 }
 
 #else
@@ -2850,24 +3240,17 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( input_data_size > (size_t) SSIZE_MAX )
+	/* Check if the input data size is a multitude of 16-byte
+	 */
+	if( ( ( input_data_size & (size_t) 0x0f ) != 0 )
+	 || ( input_data_size < 16 )
+	 || ( input_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid input data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( input_data_size < 16 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid input data size value too small.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid input data size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -2883,24 +3266,14 @@ int libcaes_crypt_ecb(
 
 		return( -1 );
 	}
-	if( output_data_size > (size_t) SSIZE_MAX )
+	if( ( output_data_size < input_data_size )
+	 || ( output_data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
-		 "%s: invalid output data size value exceeds maximum.",
-		 function );
-
-		return( -1 );
-	}
-	if( output_data_size < input_data_size )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
-		 "%s: invalid ouput data size smaller than input data size.",
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid output data size value out of bounds.",
 		 function );
 
 		return( -1 );

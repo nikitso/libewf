@@ -1,7 +1,7 @@
 /*
  * Unicode character functions
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -38,6 +38,24 @@
 #include "libuna_codepage_iso_8859_16.h"
 #include "libuna_codepage_koi8_r.h"
 #include "libuna_codepage_koi8_u.h"
+#include "libuna_codepage_mac_arabic.h"
+#include "libuna_codepage_mac_celtic.h"
+#include "libuna_codepage_mac_centraleurroman.h"
+#include "libuna_codepage_mac_croatian.h"
+#include "libuna_codepage_mac_cyrillic.h"
+#include "libuna_codepage_mac_dingbats.h"
+#include "libuna_codepage_mac_farsi.h"
+#include "libuna_codepage_mac_gaelic.h"
+#include "libuna_codepage_mac_greek.h"
+#include "libuna_codepage_mac_icelandic.h"
+#include "libuna_codepage_mac_inuit.h"
+#include "libuna_codepage_mac_roman.h"
+#include "libuna_codepage_mac_romanian.h"
+#include "libuna_codepage_mac_russian.h"
+#include "libuna_codepage_mac_symbol.h"
+#include "libuna_codepage_mac_thai.h"
+#include "libuna_codepage_mac_turkish.h"
+#include "libuna_codepage_mac_ukrainian.h"
 #include "libuna_codepage_windows_874.h"
 #include "libuna_codepage_windows_932.h"
 #include "libuna_codepage_windows_936.h"
@@ -62,7 +80,7 @@
  * Valid directly encoded whitespace: '\t', '\n', '\r', ' '
  * Valid optional directly encoded characters: '!', '"', '#', '$', '%', '&', '*', ';', '<', '=', '>', '@', '[', ']', '^', '_', '`', '{', '|', '}'
  */
-uint8_t libuna_unicode_character_utf7_valid_directly_encoded_character[ 256 ] = {
+static uint8_t libuna_unicode_character_utf7_valid_directly_encoded_character[ 256 ] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1,
@@ -82,7 +100,7 @@ uint8_t libuna_unicode_character_utf7_valid_directly_encoded_character[ 256 ] = 
 
 /* Valid UTF-7 base64 characters: A-Z, a-z, 0-9, '+' and '/'
  */
-uint8_t libuna_unicode_character_utf7_valid_base64_character[ 256 ] = {
+static uint8_t libuna_unicode_character_utf7_valid_base64_character[ 256 ] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1,
@@ -102,7 +120,7 @@ uint8_t libuna_unicode_character_utf7_valid_base64_character[ 256 ] = {
 
 /* Determines the size of a byte stream character from an Unicode character
  * Adds the size to the byte stream character size value
- * Returns 1 if successful or -1 on error
+ * Returns 1 if successful, 0 if the byte stream character is valid but not supported since it requires special handling or -1 on error
  */
 int libuna_unicode_character_size_to_byte_stream(
      libuna_unicode_character_t unicode_character,
@@ -147,6 +165,22 @@ int libuna_unicode_character_size_to_byte_stream(
 		case LIBUNA_CODEPAGE_ISO_8859_16:
 		case LIBUNA_CODEPAGE_KOI8_R:
 		case LIBUNA_CODEPAGE_KOI8_U:
+		case LIBUNA_CODEPAGE_MAC_ARABIC:
+		case LIBUNA_CODEPAGE_MAC_CELTIC:
+		case LIBUNA_CODEPAGE_MAC_CENTRALEURROMAN:
+		case LIBUNA_CODEPAGE_MAC_CROATIAN:
+		case LIBUNA_CODEPAGE_MAC_CYRILLIC:
+		case LIBUNA_CODEPAGE_MAC_DINGBATS:
+		case LIBUNA_CODEPAGE_MAC_FARSI:
+		case LIBUNA_CODEPAGE_MAC_GAELIC:
+		case LIBUNA_CODEPAGE_MAC_GREEK:
+		case LIBUNA_CODEPAGE_MAC_ICELANDIC:
+		case LIBUNA_CODEPAGE_MAC_INUIT:
+		case LIBUNA_CODEPAGE_MAC_ROMAN:
+		case LIBUNA_CODEPAGE_MAC_ROMANIAN:
+		case LIBUNA_CODEPAGE_MAC_RUSSIAN:
+		case LIBUNA_CODEPAGE_MAC_TURKISH:
+		case LIBUNA_CODEPAGE_MAC_UKRAINIAN:
 		case LIBUNA_CODEPAGE_WINDOWS_874:
 		case LIBUNA_CODEPAGE_WINDOWS_1250:
 		case LIBUNA_CODEPAGE_WINDOWS_1251:
@@ -158,6 +192,20 @@ int libuna_unicode_character_size_to_byte_stream(
 		case LIBUNA_CODEPAGE_WINDOWS_1257:
 		case LIBUNA_CODEPAGE_WINDOWS_1258:
 			safe_byte_stream_character_size += 1;
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_SYMBOL:
+			result = libuna_codepage_mac_symbol_unicode_character_size_to_byte_stream(
+			          unicode_character,
+			          &safe_byte_stream_character_size,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_THAI:
+			result = libuna_codepage_mac_thai_unicode_character_size_to_byte_stream(
+			          unicode_character,
+			          &safe_byte_stream_character_size,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_932:
@@ -199,7 +247,7 @@ int libuna_unicode_character_size_to_byte_stream(
 
 			return( -1 );
 	}
-	if( result != 1 )
+	if( result == -1 )
 	{
 		libcerror_error_set(
 		 error,
@@ -216,7 +264,7 @@ int libuna_unicode_character_size_to_byte_stream(
 }
 
 /* Copies an Unicode character from a byte stream
- * Returns 1 if successful or -1 on error
+ * Returns 1 if successful, 0 if the byte stream character is valid but not supported since it requires special handling or -1 on error
  */
 int libuna_unicode_character_copy_from_byte_stream(
      libuna_unicode_character_t *unicode_character,
@@ -535,48 +583,192 @@ int libuna_unicode_character_copy_from_byte_stream(
 			break;
 
 		case LIBUNA_CODEPAGE_KOI8_R:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_koi8_r_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_koi8_r_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_KOI8_U:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
+			result = libuna_codepage_koi8_u_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				safe_unicode_character = libuna_codepage_koi8_u_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
+		case LIBUNA_CODEPAGE_MAC_ARABIC:
+			result = libuna_codepage_mac_arabic_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
+		case LIBUNA_CODEPAGE_MAC_CELTIC:
+			result = libuna_codepage_mac_celtic_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_CENTRALEURROMAN:
+			result = libuna_codepage_mac_centraleurroman_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_CROATIAN:
+			result = libuna_codepage_mac_croatian_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_CYRILLIC:
+			result = libuna_codepage_mac_cyrillic_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_DINGBATS:
+			result = libuna_codepage_mac_dingbats_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_FARSI:
+			result = libuna_codepage_mac_farsi_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_GAELIC:
+			result = libuna_codepage_mac_gaelic_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_GREEK:
+			result = libuna_codepage_mac_greek_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_ICELANDIC:
+			result = libuna_codepage_mac_icelandic_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_INUIT:
+			result = libuna_codepage_mac_inuit_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_ROMAN:
+			result = libuna_codepage_mac_roman_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_ROMANIAN:
+			result = libuna_codepage_mac_romanian_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_RUSSIAN:
+			result = libuna_codepage_mac_russian_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_SYMBOL:
+			result = libuna_codepage_mac_symbol_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_THAI:
+			result = libuna_codepage_mac_thai_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_TURKISH:
+			result = libuna_codepage_mac_turkish_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
+
+		case LIBUNA_CODEPAGE_MAC_UKRAINIAN:
+			result = libuna_codepage_mac_ukrainian_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_874:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_874_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_874_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_932:
@@ -616,159 +808,84 @@ int libuna_unicode_character_copy_from_byte_stream(
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1250:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1250_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1250_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1251:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1251_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1251_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1252:
-			if( ( byte_stream_character < 0x80 )
-			 || ( byte_stream_character >= 0xa0 ) )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1252_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1252_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1253:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1253_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1253_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1254:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else if( byte_stream_character < 0xa0 )
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1254_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			else if( byte_stream_character < 0xd0 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else if( byte_stream_character < 0xe0 )
-			{
-				byte_stream_character -= 0xd0;
-
-				safe_unicode_character = libuna_codepage_windows_1254_byte_stream_to_unicode_base_0xd0[ byte_stream_character ];
-			}
-			else if( byte_stream_character < 0xf0 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0xf0;
-
-				safe_unicode_character = libuna_codepage_windows_1254_byte_stream_to_unicode_base_0xf0[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1254_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1255:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1255_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1255_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1256:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1256_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1256_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1257:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1257_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1257_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1258:
-			if( byte_stream_character < 0x80 )
-			{
-				safe_unicode_character = byte_stream_character;
-			}
-			else
-			{
-				byte_stream_character -= 0x80;
-
-				safe_unicode_character = libuna_codepage_windows_1258_byte_stream_to_unicode_base_0x80[ byte_stream_character ];
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1258_copy_from_byte_stream(
+			          &safe_unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		default:
@@ -782,7 +899,7 @@ int libuna_unicode_character_copy_from_byte_stream(
 
 			return( -1 );
 	}
-	if( result != 1 )
+	if( result == -1 )
 	{
 		libcerror_error_set(
 		 error,
@@ -800,7 +917,7 @@ int libuna_unicode_character_copy_from_byte_stream(
 }
 
 /* Copies an Unicode character to a byte stream
- * Returns 1 if successful or -1 on error
+ * Returns 1 if successful, 0 if the Unicode character is valid but not supported since it requires special handling or -1 on error
  */
 int libuna_unicode_character_copy_to_byte_stream(
      libuna_unicode_character_t unicode_character,
@@ -1697,423 +1814,192 @@ int libuna_unicode_character_copy_to_byte_stream(
 			break;
 
 		case LIBUNA_CODEPAGE_KOI8_R:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x0410 )
-			      && ( unicode_character < 0x0450 ) )
-			{
-				unicode_character -= 0x0410;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_koi8_r_unicode_to_byte_stream_base_0x0410[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2550 )
-			      && ( unicode_character < 0x2570 ) )
-			{
-				unicode_character -= 0x2550;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_koi8_r_unicode_to_byte_stream_base_0x2550[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x00a0:
-					byte_stream[ safe_byte_stream_index ] = 0x9a;
-					break;
-
-				case 0x00a9:
-					byte_stream[ safe_byte_stream_index ] = 0xbf;
-					break;
-
-				case 0x00b0:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
-
-				case 0x00b2:
-					byte_stream[ safe_byte_stream_index ] = 0x9d;
-					break;
-
-				case 0x00b7:
-					byte_stream[ safe_byte_stream_index ] = 0x9e;
-					break;
-
-				case 0x00f7:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
-
-				case 0x0401:
-					byte_stream[ safe_byte_stream_index ] = 0xb3;
-					break;
-
-				case 0x0451:
-					byte_stream[ safe_byte_stream_index ] = 0xa3;
-					break;
-
-				case 0x2219:
-					byte_stream[ safe_byte_stream_index ] = 0x95;
-					break;
-
-				case 0x221a:
-					byte_stream[ safe_byte_stream_index ] = 0x96;
-					break;
-
-				case 0x2248:
-					byte_stream[ safe_byte_stream_index ] = 0x97;
-					break;
-
-				case 0x2264:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x2265:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				case 0x2320:
-					byte_stream[ safe_byte_stream_index ] = 0x93;
-					break;
-
-				case 0x2321:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x2500:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2502:
-					byte_stream[ safe_byte_stream_index ] = 0x81;
-					break;
-
-				case 0x250c:
-					byte_stream[ safe_byte_stream_index ] = 0x82;
-					break;
-
-				case 0x2510:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x2514:
-					byte_stream[ safe_byte_stream_index ] = 0x84;
-					break;
-
-				case 0x2518:
-					byte_stream[ safe_byte_stream_index ] = 0x85;
-					break;
-
-				case 0x251c:
-					byte_stream[ safe_byte_stream_index ] = 0x86;
-					break;
-
-				case 0x2524:
-					byte_stream[ safe_byte_stream_index ] = 0x87;
-					break;
-
-				case 0x252c:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x2534:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x253c:
-					byte_stream[ safe_byte_stream_index ] = 0x8a;
-					break;
-
-				case 0x2580:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x2584:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x2588:
-					byte_stream[ safe_byte_stream_index ] = 0x8d;
-					break;
-
-				case 0x258c:
-					byte_stream[ safe_byte_stream_index ] = 0x8e;
-					break;
-
-				case 0x2590:
-					byte_stream[ safe_byte_stream_index ] = 0x8f;
-					break;
-
-				case 0x2591:
-					byte_stream[ safe_byte_stream_index ] = 0x90;
-					break;
-
-				case 0x2592:
-					byte_stream[ safe_byte_stream_index ] = 0x91;
-					break;
-
-				case 0x2593:
-					byte_stream[ safe_byte_stream_index ] = 0x92;
-					break;
-
-				case 0x25a0:
-					byte_stream[ safe_byte_stream_index ] = 0x94;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_koi8_r_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_KOI8_U:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x0410 )
-			      && ( unicode_character < 0x0450 ) )
-			{
-				unicode_character -= 0x0410;
+			result = libuna_codepage_koi8_u_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_koi8_u_unicode_to_byte_stream_base_0x0410[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2550 )
-			      && ( unicode_character < 0x2570 ) )
-			{
-				unicode_character -= 0x2550;
+		case LIBUNA_CODEPAGE_MAC_ARABIC:
+			result = libuna_codepage_mac_arabic_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_koi8_u_unicode_to_byte_stream_base_0x2550[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x00a0:
-					byte_stream[ safe_byte_stream_index ] = 0x9a;
-					break;
+		case LIBUNA_CODEPAGE_MAC_CELTIC:
+			result = libuna_codepage_mac_celtic_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x00a9:
-					byte_stream[ safe_byte_stream_index ] = 0xbf;
-					break;
+		case LIBUNA_CODEPAGE_MAC_CENTRALEURROMAN:
+			result = libuna_codepage_mac_centraleurroman_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x00b0:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
+		case LIBUNA_CODEPAGE_MAC_CROATIAN:
+			result = libuna_codepage_mac_croatian_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x00b2:
-					byte_stream[ safe_byte_stream_index ] = 0x9d;
-					break;
+		case LIBUNA_CODEPAGE_MAC_CYRILLIC:
+			result = libuna_codepage_mac_cyrillic_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x00b7:
-					byte_stream[ safe_byte_stream_index ] = 0x9e;
-					break;
+		case LIBUNA_CODEPAGE_MAC_DINGBATS:
+			result = libuna_codepage_mac_dingbats_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x00f7:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
+		case LIBUNA_CODEPAGE_MAC_FARSI:
+			result = libuna_codepage_mac_farsi_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0401:
-					byte_stream[ safe_byte_stream_index ] = 0xb3;
-					break;
+		case LIBUNA_CODEPAGE_MAC_GAELIC:
+			result = libuna_codepage_mac_gaelic_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0404:
-					byte_stream[ safe_byte_stream_index ] = 0xb4;
-					break;
+		case LIBUNA_CODEPAGE_MAC_GREEK:
+			result = libuna_codepage_mac_greek_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0406:
-					byte_stream[ safe_byte_stream_index ] = 0xb6;
-					break;
+		case LIBUNA_CODEPAGE_MAC_ICELANDIC:
+			result = libuna_codepage_mac_icelandic_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0407:
-					byte_stream[ safe_byte_stream_index ] = 0xb7;
-					break;
+		case LIBUNA_CODEPAGE_MAC_INUIT:
+			result = libuna_codepage_mac_inuit_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0451:
-					byte_stream[ safe_byte_stream_index ] = 0xa3;
-					break;
+		case LIBUNA_CODEPAGE_MAC_ROMAN:
+			result = libuna_codepage_mac_roman_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0454:
-					byte_stream[ safe_byte_stream_index ] = 0xa4;
-					break;
+		case LIBUNA_CODEPAGE_MAC_ROMANIAN:
+			result = libuna_codepage_mac_romanian_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0456:
-					byte_stream[ safe_byte_stream_index ] = 0xa6;
-					break;
+		case LIBUNA_CODEPAGE_MAC_RUSSIAN:
+			result = libuna_codepage_mac_russian_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0457:
-					byte_stream[ safe_byte_stream_index ] = 0xa7;
-					break;
+		case LIBUNA_CODEPAGE_MAC_SYMBOL:
+			result = libuna_codepage_mac_symbol_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0490:
-					byte_stream[ safe_byte_stream_index ] = 0xbd;
-					break;
+		case LIBUNA_CODEPAGE_MAC_THAI:
+			result = libuna_codepage_mac_thai_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x0491:
-					byte_stream[ safe_byte_stream_index ] = 0xad;
-					break;
+		case LIBUNA_CODEPAGE_MAC_TURKISH:
+			result = libuna_codepage_mac_turkish_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
+			break;
 
-				case 0x2219:
-					byte_stream[ safe_byte_stream_index ] = 0x95;
-					break;
-
-				case 0x221a:
-					byte_stream[ safe_byte_stream_index ] = 0x96;
-					break;
-
-				case 0x2248:
-					byte_stream[ safe_byte_stream_index ] = 0x97;
-					break;
-
-				case 0x2264:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x2265:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				case 0x2320:
-					byte_stream[ safe_byte_stream_index ] = 0x93;
-					break;
-
-				case 0x2321:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x2500:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2502:
-					byte_stream[ safe_byte_stream_index ] = 0x81;
-					break;
-
-				case 0x250c:
-					byte_stream[ safe_byte_stream_index ] = 0x82;
-					break;
-
-				case 0x2510:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x2514:
-					byte_stream[ safe_byte_stream_index ] = 0x84;
-					break;
-
-				case 0x2518:
-					byte_stream[ safe_byte_stream_index ] = 0x85;
-					break;
-
-				case 0x251c:
-					byte_stream[ safe_byte_stream_index ] = 0x86;
-					break;
-
-				case 0x2524:
-					byte_stream[ safe_byte_stream_index ] = 0x87;
-					break;
-
-				case 0x252c:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x2534:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x253c:
-					byte_stream[ safe_byte_stream_index ] = 0x8a;
-					break;
-
-				case 0x2580:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x2584:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x2588:
-					byte_stream[ safe_byte_stream_index ] = 0x8d;
-					break;
-
-				case 0x258c:
-					byte_stream[ safe_byte_stream_index ] = 0x8e;
-					break;
-
-				case 0x2590:
-					byte_stream[ safe_byte_stream_index ] = 0x8f;
-					break;
-
-				case 0x2591:
-					byte_stream[ safe_byte_stream_index ] = 0x90;
-					break;
-
-				case 0x2592:
-					byte_stream[ safe_byte_stream_index ] = 0x91;
-					break;
-
-				case 0x2593:
-					byte_stream[ safe_byte_stream_index ] = 0x92;
-					break;
-
-				case 0x25a0:
-					byte_stream[ safe_byte_stream_index ] = 0x94;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+		case LIBUNA_CODEPAGE_MAC_UKRAINIAN:
+			result = libuna_codepage_mac_ukrainian_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_874:
-			if( ( unicode_character < 0x0080 )
-			 || ( unicode_character == 0x00a0 ) )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x0e00 )
-			      && ( unicode_character < 0x0e60 ) )
-			{
-				unicode_character -= 0x0e00;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_874_unicode_to_byte_stream_base_0x0e00[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2018 )
-			      && ( unicode_character < 0x2020 ) )
-			{
-				unicode_character -= 0x2018;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_874_unicode_to_byte_stream_base_0x2018[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x2013:
-					byte_stream[ safe_byte_stream_index ] = 0x96;
-					break;
-
-				case 0x2014:
-					byte_stream[ safe_byte_stream_index ] = 0x97;
-					break;
-
-				case 0x2022:
-					byte_stream[ safe_byte_stream_index ] = 0x95;
-					break;
-
-				case 0x2026:
-					byte_stream[ safe_byte_stream_index ] = 0x85;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_874_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_932:
@@ -2153,807 +2039,84 @@ int libuna_unicode_character_copy_to_byte_stream(
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1250:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x0120 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1250_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x0138 )
-			      && ( unicode_character < 0x0180 ) )
-			{
-				unicode_character -= 0x0138;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1250_unicode_to_byte_stream_base_0x0138[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x02d8 )
-			      && ( unicode_character < 0x02e0 ) )
-			{
-				unicode_character -= 0x02d8;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1250_unicode_to_byte_stream_base_0x02d8[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1250_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2030 )
-			      && ( unicode_character < 0x2040 ) )
-			{
-				unicode_character -= 0x2030;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1250_unicode_to_byte_stream_base_0x2030[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x02c7:
-					byte_stream[ safe_byte_stream_index ] = 0xa1;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1250_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1251:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00c0 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1251_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x0400 )
-			      && ( unicode_character < 0x0460 ) )
-			{
-				unicode_character -= 0x0400;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1251_unicode_to_byte_stream_base_0x0400[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1251_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x0490:
-					byte_stream[ safe_byte_stream_index ] = 0xa5;
-					break;
-
-				case 0x0491:
-					byte_stream[ safe_byte_stream_index ] = 0xb4;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x2116:
-					byte_stream[ safe_byte_stream_index ] = 0xb9;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1251_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1252:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x0100 ) )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1252_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x0152:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x0153:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
-
-				case 0x0160:
-					byte_stream[ safe_byte_stream_index ] = 0x8a;
-					break;
-
-				case 0x0161:
-					byte_stream[ safe_byte_stream_index ] = 0x9a;
-					break;
-
-				case 0x0178:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
-
-				case 0x017d:
-					byte_stream[ safe_byte_stream_index ] = 0x8e;
-					break;
-
-				case 0x017e:
-					byte_stream[ safe_byte_stream_index ] = 0x9e;
-					break;
-
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x02c6:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x02dc:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1252_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1253:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00c0 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1253_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x0380 )
-			      && ( unicode_character < 0x03d0 ) )
-			{
-				unicode_character -= 0x0380;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1253_unicode_to_byte_stream_base_0x0380[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1253_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1253_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1254:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00d0 ) )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00d0 )
-			      && ( unicode_character < 0x0100 ) )
-			{
-				unicode_character -= 0x00d0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1254_unicode_to_byte_stream_base_0x00d0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1254_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x011e:
-					byte_stream[ safe_byte_stream_index ] = 0xd0;
-					break;
-
-				case 0x011f:
-					byte_stream[ safe_byte_stream_index ] = 0xf0;
-					break;
-
-				case 0x0130:
-					byte_stream[ safe_byte_stream_index ] = 0xdd;
-					break;
-
-				case 0x0131:
-					byte_stream[ safe_byte_stream_index ] = 0xfd;
-					break;
-
-				case 0x0152:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x0153:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
-
-				case 0x015e:
-					byte_stream[ safe_byte_stream_index ] = 0xde;
-					break;
-
-				case 0x015f:
-					byte_stream[ safe_byte_stream_index ] = 0xfe;
-					break;
-
-				case 0x0160:
-					byte_stream[ safe_byte_stream_index ] = 0x8a;
-					break;
-
-				case 0x0161:
-					byte_stream[ safe_byte_stream_index ] = 0x9a;
-					break;
-
-				case 0x0178:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
-
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x02c6:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x02dc:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1254_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1255:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00c0 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1255_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x05b0 )
-			      && ( unicode_character < 0x05c8 ) )
-			{
-				unicode_character -= 0x05b0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1255_unicode_to_byte_stream_base_0x05b0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x05d0 )
-			      && ( unicode_character < 0x05f8 ) )
-			{
-				unicode_character -= 0x05d0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1255_unicode_to_byte_stream_base_0x05d0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1255_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x00d7:
-					byte_stream[ safe_byte_stream_index ] = 0xaa;
-					break;
-
-				case 0x00f7:
-					byte_stream[ safe_byte_stream_index ] = 0xba;
-					break;
-
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x02c6:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x02dc:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x200e:
-					byte_stream[ safe_byte_stream_index ] = 0xfd;
-					break;
-
-				case 0x200f:
-					byte_stream[ safe_byte_stream_index ] = 0xfe;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20aa:
-					byte_stream[ safe_byte_stream_index ] = 0xa4;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1255_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1256:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00c0 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1256_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x00e0 )
-			      && ( unicode_character < 0x0100 ) )
-			{
-				unicode_character -= 0x00e0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1256_unicode_to_byte_stream_base_0x00e0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x0618 )
-			      && ( unicode_character < 0x0658 ) )
-			{
-				unicode_character -= 0x0618;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1256_unicode_to_byte_stream_base_0x0618[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2008 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2008;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1256_unicode_to_byte_stream_base_0x2008[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x00d7:
-					byte_stream[ safe_byte_stream_index ] = 0xd7;
-					break;
-
-				case 0x0152:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x0153:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
-
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x02c6:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x060c:
-					byte_stream[ safe_byte_stream_index ] = 0xa1;
-					break;
-
-				case 0x0679:
-					byte_stream[ safe_byte_stream_index ] = 0x8a;
-					break;
-
-				case 0x067e:
-					byte_stream[ safe_byte_stream_index ] = 0x81;
-					break;
-
-				case 0x0686:
-					byte_stream[ safe_byte_stream_index ] = 0x8d;
-					break;
-
-				case 0x0688:
-					byte_stream[ safe_byte_stream_index ] = 0x8f;
-					break;
-
-				case 0x0691:
-					byte_stream[ safe_byte_stream_index ] = 0x9a;
-					break;
-
-				case 0x0698:
-					byte_stream[ safe_byte_stream_index ] = 0x8e;
-					break;
-
-				case 0x06a9:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x06af:
-					byte_stream[ safe_byte_stream_index ] = 0x90;
-					break;
-
-				case 0x06ba:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
-
-				case 0x06be:
-					byte_stream[ safe_byte_stream_index ] = 0xaa;
-					break;
-
-				case 0x06c1:
-					byte_stream[ safe_byte_stream_index ] = 0xc0;
-					break;
-
-				case 0x06d2:
-					byte_stream[ safe_byte_stream_index ] = 0xff;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1256_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1257:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x0180 ) )
-			{
-				unicode_character -= 0x00a0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1257_unicode_to_byte_stream_base_0x00a0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1257_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x02c7:
-					byte_stream[ safe_byte_stream_index ] = 0x8e;
-					break;
-
-				case 0x02d9:
-					byte_stream[ safe_byte_stream_index ] = 0xff;
-					break;
-
-				case 0x02db:
-					byte_stream[ safe_byte_stream_index ] = 0x9e;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1257_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		case LIBUNA_CODEPAGE_WINDOWS_1258:
-			if( unicode_character < 0x0080 )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00a0 )
-			      && ( unicode_character < 0x00c0 ) )
-			{
-				byte_stream[ safe_byte_stream_index ] = (uint8_t) unicode_character;
-			}
-			else if( ( unicode_character >= 0x00c0 )
-			      && ( unicode_character < 0x0108 ) )
-			{
-				unicode_character -= 0x00c0;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1258_unicode_to_byte_stream_base_0x00c0[ unicode_character ];
-			}
-			else if( ( unicode_character >= 0x2010 )
-			      && ( unicode_character < 0x2028 ) )
-			{
-				unicode_character -= 0x2010;
-
-				byte_stream[ safe_byte_stream_index ] = libuna_codepage_windows_1258_unicode_to_byte_stream_base_0x2010[ unicode_character ];
-			}
-			else switch( unicode_character )
-			{
-				case 0x0110:
-					byte_stream[ safe_byte_stream_index ] = 0xd0;
-					break;
-
-				case 0x0111:
-					byte_stream[ safe_byte_stream_index ] = 0xf0;
-					break;
-
-				case 0x0152:
-					byte_stream[ safe_byte_stream_index ] = 0x8c;
-					break;
-
-				case 0x0153:
-					byte_stream[ safe_byte_stream_index ] = 0x9c;
-					break;
-
-				case 0x0178:
-					byte_stream[ safe_byte_stream_index ] = 0x9f;
-					break;
-
-				case 0x0192:
-					byte_stream[ safe_byte_stream_index ] = 0x83;
-					break;
-
-				case 0x01a0:
-					byte_stream[ safe_byte_stream_index ] = 0xd5;
-					break;
-
-				case 0x01a1:
-					byte_stream[ safe_byte_stream_index ] = 0xf5;
-					break;
-
-				case 0x01af:
-					byte_stream[ safe_byte_stream_index ] = 0xdd;
-					break;
-
-				case 0x01b0:
-					byte_stream[ safe_byte_stream_index ] = 0xfd;
-					break;
-
-				case 0x02c6:
-					byte_stream[ safe_byte_stream_index ] = 0x88;
-					break;
-
-				case 0x02dc:
-					byte_stream[ safe_byte_stream_index ] = 0x98;
-					break;
-
-				case 0x0300:
-					byte_stream[ safe_byte_stream_index ] = 0xcc;
-					break;
-
-				case 0x0301:
-					byte_stream[ safe_byte_stream_index ] = 0xec;
-					break;
-
-				case 0x0303:
-					byte_stream[ safe_byte_stream_index ] = 0xde;
-					break;
-
-				case 0x0309:
-					byte_stream[ safe_byte_stream_index ] = 0xd2;
-					break;
-
-				case 0x0323:
-					byte_stream[ safe_byte_stream_index ] = 0xf2;
-					break;
-
-				case 0x2030:
-					byte_stream[ safe_byte_stream_index ] = 0x89;
-					break;
-
-				case 0x2039:
-					byte_stream[ safe_byte_stream_index ] = 0x8b;
-					break;
-
-				case 0x203a:
-					byte_stream[ safe_byte_stream_index ] = 0x9b;
-					break;
-
-				case 0x20ab:
-					byte_stream[ safe_byte_stream_index ] = 0xfe;
-					break;
-
-				case 0x20ac:
-					byte_stream[ safe_byte_stream_index ] = 0x80;
-					break;
-
-				case 0x2122:
-					byte_stream[ safe_byte_stream_index ] = 0x99;
-					break;
-
-				default:
-					byte_stream[ safe_byte_stream_index ] = 0x1a;
-					break;
-			}
-			safe_byte_stream_index += 1;
-
+			result = libuna_codepage_windows_1258_copy_to_byte_stream(
+			          unicode_character,
+			          byte_stream,
+			          byte_stream_size,
+			          &safe_byte_stream_index,
+			          error );
 			break;
 
 		default:
@@ -2967,7 +2130,7 @@ int libuna_unicode_character_copy_to_byte_stream(
 
 			return( -1 );
 	}
-	if( result != 1 )
+	if( result == -1 )
 	{
 		libcerror_error_set(
 		 error,
@@ -2979,6 +2142,489 @@ int libuna_unicode_character_copy_to_byte_stream(
 		return( -1 );
 	}
 	*byte_stream_index = safe_byte_stream_index;
+
+	return( result );
+}
+
+/* Determines the size of an UCS-2 character from an Unicode character
+ * Adds the size to the UCS-2 character size value
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_size_to_ucs2(
+     libuna_unicode_character_t unicode_character,
+     size_t *ucs2_character_size,
+     libcerror_error_t **error )
+{
+	static char *function = "libuna_unicode_character_size_to_ucs2";
+
+	if( ucs2_character_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-2 character size.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine if the Unicode character is valid
+	 * UCS-2 with surrogate pairs supports upto 0x10ffff characters
+	 */
+	if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( unicode_character > LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
+	{
+		*ucs2_character_size += 2;
+	}
+	else
+	{
+		*ucs2_character_size += 1;
+	}
+	return( 1 );
+}
+
+/* Copies an Unicode character from an UCS-2 string
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_from_ucs2(
+     libuna_unicode_character_t *unicode_character,
+     const libuna_utf16_character_t *ucs2_string,
+     size_t ucs2_string_size,
+     size_t *ucs2_string_index,
+     libcerror_error_t **error )
+{
+	static char *function                             = "libuna_unicode_character_copy_from_ucs2";
+	libuna_utf16_character_t ucs2_surrogate           = 0;
+	libuna_unicode_character_t safe_unicode_character = 0;
+	size_t safe_ucs2_string_index                     = 0;
+
+	if( unicode_character == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs2_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-2 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs2_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UCS-2 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs2_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-2 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_ucs2_string_index = *ucs2_string_index;
+
+	if( safe_ucs2_string_index >= ucs2_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UCS-2 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	safe_unicode_character  = ucs2_string[ safe_ucs2_string_index ];
+	safe_ucs2_string_index += 1;
+
+	/* Determine if the UCS-2 character is within the high surrogate range
+	 */
+	if( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	 && ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_END ) )
+	{
+		if( safe_ucs2_string_index >= ucs2_string_size )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: missing surrogate UCS-2 character bytes.",
+			 function );
+
+			return( -1 );
+		}
+		ucs2_surrogate = ucs2_string[ safe_ucs2_string_index ];
+
+		/* Determine if the UCS-2 character is within the low surrogate range
+		 */
+		if( ( ucs2_surrogate >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
+		 && ( ucs2_surrogate <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+		{
+			safe_unicode_character  -= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START;
+			safe_unicode_character <<= 10;
+			safe_unicode_character  += ucs2_surrogate - LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START;
+			safe_unicode_character  += 0x010000;
+
+			safe_ucs2_string_index += 1;
+		}
+	}
+	/* Determine if the Unicode character is valid
+	 * UCS-2 with surrogate pairs supports upto 0x10ffff characters
+	 */
+	if( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	*unicode_character = safe_unicode_character;
+	*ucs2_string_index = safe_ucs2_string_index;
+
+	return( 1 );
+}
+
+/* Copies an Unicode character into a UCS-2 string
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_to_ucs2(
+     libuna_unicode_character_t unicode_character,
+     libuna_utf16_character_t *ucs2_string,
+     size_t ucs2_string_size,
+     size_t *ucs2_string_index,
+     libcerror_error_t **error )
+{
+	static char *function         = "libuna_unicode_character_copy_to_ucs2";
+	size_t safe_ucs2_string_index = 0;
+
+	if( ucs2_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-2 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs2_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UCS-2 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs2_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-2 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_ucs2_string_index = *ucs2_string_index;
+
+	if( safe_ucs2_string_index >= ucs2_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UCS-2 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine if the Unicode character is valid
+	 */
+	if( unicode_character > LIBUNA_UCS_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( unicode_character <= LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
+	{
+		ucs2_string[ safe_ucs2_string_index++ ] = (libuna_utf16_character_t) unicode_character;
+	}
+	else
+	{
+		if( ( ucs2_string_size < 2 )
+		 || ( safe_ucs2_string_index > ( ucs2_string_size - 2 ) ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+			 "%s: UCS-2 string too small.",
+			 function );
+
+			return( -1 );
+		}
+		unicode_character                      -= 0x010000;
+		ucs2_string[ safe_ucs2_string_index++ ] = (libuna_utf16_character_t) ( ( unicode_character >> 10 ) + LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START );
+		ucs2_string[ safe_ucs2_string_index++ ] = (libuna_utf16_character_t) ( ( unicode_character & 0x03ff ) + LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START );
+	}
+	*ucs2_string_index = safe_ucs2_string_index;
+
+	return( 1 );
+}
+
+/* Determines the size of an UCS-4 character from an Unicode character
+ * Adds the size to the UCS-4 character size value
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_size_to_ucs4(
+     libuna_unicode_character_t unicode_character,
+     size_t *ucs4_character_size,
+     libcerror_error_t **error )
+{
+	static char *function = "libuna_unicode_character_size_to_ucs4";
+
+	LIBUNA_UNREFERENCED_PARAMETER( unicode_character )
+
+	if( ucs4_character_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-4 character size.",
+		 function );
+
+		return( -1 );
+	}
+	if( unicode_character > LIBUNA_UCS_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	*ucs4_character_size += 1;
+
+	return( 1 );
+}
+
+/* Copies an Unicode character from an UCS-4 string
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_from_ucs4(
+     libuna_unicode_character_t *unicode_character,
+     const libuna_utf32_character_t *ucs4_string,
+     size_t ucs4_string_size,
+     size_t *ucs4_string_index,
+     libcerror_error_t **error )
+{
+	static char *function                             = "libuna_unicode_character_copy_from_ucs4";
+	libuna_unicode_character_t safe_unicode_character = 0;
+	size_t safe_ucs4_string_index                     = 0;
+
+	if( unicode_character == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs4_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-4 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs4_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UCS-4 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs4_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-4 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_ucs4_string_index = *ucs4_string_index;
+
+	if( safe_ucs4_string_index >= ucs4_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UCS-4 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	safe_unicode_character = ucs4_string[ safe_ucs4_string_index ];
+
+	/* Determine if the Unicode character is valid
+	 */
+	if( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	*unicode_character = safe_unicode_character;
+	*ucs4_string_index = safe_ucs4_string_index + 1;
+
+	return( 1 );
+}
+
+/* Copies an Unicode character into a UCS-4 string
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_to_ucs4(
+     libuna_unicode_character_t unicode_character,
+     libuna_utf32_character_t *ucs4_string,
+     size_t ucs4_string_size,
+     size_t *ucs4_string_index,
+     libcerror_error_t **error )
+{
+	static char *function         = "libuna_unicode_character_copy_to_ucs4";
+	size_t safe_ucs4_string_index = 0;
+
+	if( ucs4_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-4 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs4_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UCS-4 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( ucs4_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UCS-4 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_ucs4_string_index = *ucs4_string_index;
+
+	if( safe_ucs4_string_index >= ucs4_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UCS-4 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine if the Unicode character is valid
+	 */
+	if( unicode_character > LIBUNA_UCS_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	ucs4_string[ safe_ucs4_string_index ] = (libuna_utf32_character_t) unicode_character;
+
+	*ucs4_string_index = safe_ucs4_string_index + 1;
 
 	return( 1 );
 }
@@ -3030,9 +2676,18 @@ int libuna_unicode_character_size_to_utf7_stream(
 
 	/* Determine if the Unicode character is valid
 	 */
-	if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	/* The + character must be escaped
 	 */
@@ -3423,6 +3078,17 @@ int libuna_unicode_character_copy_from_utf7_stream(
 	}
 	if( ( safe_utf7_stream_base64_data & LIBUNA_UTF7_IS_BASE64_ENCODED ) != 0 )
 	{
+		if( current_byte > 2 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid current byte index value out of bounds.",
+			 function );
+
+			return( -1 );
+		}
 		byte_bit_shift         = 16 - ( current_byte * 8 );
 		safe_unicode_character = ( ( base64_triplet >> byte_bit_shift ) & 0x000000ffUL ) << 8;
 		current_byte          += 1;
@@ -3460,6 +3126,17 @@ int libuna_unicode_character_copy_from_utf7_stream(
 			}
 			number_of_bytes = 3 - padding_size;
 			current_byte    = 0;
+		}
+		if( current_byte > 2 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid current byte index value out of bounds.",
+			 function );
+
+			return( -1 );
 		}
 		byte_bit_shift          = 16 - ( current_byte * 8 );
 		safe_unicode_character += ( base64_triplet >> byte_bit_shift ) & 0x000000ffUL;
@@ -3502,6 +3179,17 @@ int libuna_unicode_character_copy_from_utf7_stream(
 				number_of_bytes = 3 - padding_size;
 				current_byte    = 0;
 			}
+			if( current_byte > 2 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+				 "%s: invalid current byte index value out of bounds.",
+				 function );
+
+				return( -1 );
+			}
 			byte_bit_shift  = 16 - ( current_byte * 8 );
 			utf16_surrogate = ( ( base64_triplet >> byte_bit_shift ) & 0x000000ffUL ) << 8;
 			current_byte   += 1;
@@ -3540,6 +3228,17 @@ int libuna_unicode_character_copy_from_utf7_stream(
 				number_of_bytes = 3 - padding_size;
 				current_byte    = 0;
 			}
+			if( current_byte > 2 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+				 "%s: invalid current byte index value out of bounds.",
+				 function );
+
+				return( -1 );
+			}
 			byte_bit_shift   = 16 - ( current_byte * 8 );
 			utf16_surrogate += ( base64_triplet >> byte_bit_shift ) & 0x000000ffUL;
 			current_byte    += 1;
@@ -3556,7 +3255,14 @@ int libuna_unicode_character_copy_from_utf7_stream(
 			}
 			else
 			{
-				safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+				 "%s: unsupported low surrogate UTF-16 character.",
+				 function );
+
+				return( -1 );
 			}
 		}
 		if( safe_utf7_stream_index >= utf7_stream_size )
@@ -3670,9 +3376,18 @@ int libuna_unicode_character_copy_to_utf7_stream(
 
 	/* Determine if the Unicode character is valid
 	 */
-	if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	/* A-Z is not a continous range on an EBCDIC based system
 	 * it consists of the ranges: A-I, J-R, S-Z
@@ -3984,6 +3699,7 @@ int libuna_unicode_character_copy_to_utf7_stream(
 }
 
 /* Determines the size of an UTF-8 character from an Unicode character
+ * This function supports upto U+10FFFF (4 byte UTF-8 characters)
  * Adds the size to the UTF-8 character size value
  * Returns 1 if successful or -1 on error
  */
@@ -4006,6 +3722,24 @@ int libuna_unicode_character_size_to_utf8(
 
 		return( -1 );
 	}
+	/* Determine if the Unicode character is valid
+	 */
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	/* RFC 3629 limits the UTF-8 character to consist of a maximum of 4 bytes
+	 * while its predecessor RFC 2279 allowed up to 6 bytes
+	 */
 	if( unicode_character < 0x00000080UL )
 	{
 		safe_utf8_character_size += 1;
@@ -4018,45 +3752,17 @@ int libuna_unicode_character_size_to_utf8(
 	{
 		safe_utf8_character_size += 3;
 	}
-	else if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
-	{
-		safe_utf8_character_size += 3;
-	}
 	else
 	{
 		safe_utf8_character_size += 4;
 	}
-
-/* If UTF-8 USC support is needed it should be implemented in
- * utf8_usc or something, but for now leave this here as a reminder
-
-	else if( unicode_character < 0x010000 )
-	{
-		safe_utf8_character_size += 3;
-	}
-	else if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
-	{
-		safe_utf8_character_size += 2;
-	}
-	else if( unicode_character < 0x0200000 )
-	{
-		safe_utf8_character_size += 4;
-	}
-	else if( unicode_character < 0x0400000 )
-	{
-		safe_utf8_character_size += 5;
-	}
-	else
-	{
-		safe_utf8_character_size += 6;
-	}
-*/
 	*utf8_character_size += safe_utf8_character_size;
 
 	return( 1 );
 }
 
 /* Copies an Unicode character from an UTF-8 string
+ * This function supports upto U+10FFFF (4 byte UTF-8 characters)
  * Returns 1 if successful or -1 on error
  */
 int libuna_unicode_character_copy_from_utf8(
@@ -4073,7 +3779,531 @@ int libuna_unicode_character_copy_from_utf8(
 	uint8_t byte_value2                               = 0;
 	uint8_t byte_value3                               = 0;
 	uint8_t byte_value4                               = 0;
+	uint8_t utf8_character_additional_bytes           = 0;
+	int result                                        = 0;
+
+	if( unicode_character == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( utf8_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UTF-8 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( utf8_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UTF-8 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( utf8_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UTF-8 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_utf8_string_index = *utf8_string_index;
+
+	if( safe_utf8_string_index >= utf8_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UTF-8 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine the number of additional bytes of the UTF-8 character
+	 */
+	byte_value1 = utf8_string[ safe_utf8_string_index ];
+
+	/* Determine the UTF-8 character and make sure it is valid
+	 * RFC 3629 limits the UTF-8 character to consist of a maximum of 4 bytes
+	 * while its predecessor RFC 2279 allowed up to 6 bytes
+	 */
+	if( byte_value1 > 0xf4 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: invalid 1st UTF-8 character byte: 0x%02" PRIx8 ".",
+		 function,
+		 byte_value1 );
+
+		return( -1 );
+	}
+	if( byte_value1 < 0xc0 )
+	{
+		utf8_character_additional_bytes = 0;
+	}
+	else if( byte_value1 < 0xe0 )
+	{
+		utf8_character_additional_bytes = 1;
+	}
+	else if( byte_value1 < 0xf0 )
+	{
+		utf8_character_additional_bytes = 2;
+	}
+	else
+	{
+		utf8_character_additional_bytes = 3;
+	}
+	if( ( ( (size_t) utf8_character_additional_bytes + 1 ) > utf8_string_size )
+	 || ( safe_utf8_string_index > ( utf8_string_size - ( utf8_character_additional_bytes + 1 ) ) ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: missing UTF-8 character bytes.",
+		 function );
+
+		return( -1 );
+	}
+	safe_unicode_character = byte_value1;
+
+	if( utf8_character_additional_bytes == 0 )
+	{
+		if( byte_value1 >= 0x80 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 1st UTF-8 character byte: 0x%02" PRIx8 ".",
+			 function,
+			 byte_value1 );
+
+			return( -1 );
+		}
+	}
+	if( utf8_character_additional_bytes >= 1 )
+	{
+		byte_value2 = utf8_string[ safe_utf8_string_index + 1 ];
+
+		if( ( byte_value2 < 0x80 )
+		 || ( byte_value2 > 0xbf ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
+			 function,
+			 byte_value2 );
+
+			return( -1 );
+		}
+		result = 1;
+
+		switch( byte_value1 )
+		{
+			case 0xe0:
+				if( ( byte_value2 < 0xa0 )
+				 || ( byte_value2 > 0xbf ) )
+				{
+					result = 0;
+				}
+				break;
+
+			case 0xed:
+				if( ( byte_value2 < 0x80 )
+				 || ( byte_value2 > 0x9f ) )
+				{
+					result = 0;
+				}
+				break;
+
+			case 0xf0:
+				if( ( byte_value2 < 0x90 )
+				 || ( byte_value2 > 0xbf ) )
+				{
+					result = 0;
+				}
+				break;
+
+			case 0xf4:
+				if( ( byte_value2 < 0x80 )
+				 || ( byte_value2 > 0xbf ) )
+				{
+					result = 0;
+				}
+				break;
+
+			default:
+				break;
+		}
+		if( result == 0 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 1st and 2nd UTF-8 character byte pair: 0x%02" PRIx8 " 0x%02" PRIx8 ".",
+			 function,
+			 byte_value1,
+			 byte_value2 );
+
+			return( -1 );
+		}
+		safe_unicode_character <<= 6;
+		safe_unicode_character += byte_value2;
+
+		if( utf8_character_additional_bytes == 1 )
+		{
+			safe_unicode_character -= 0x03080;
+		}
+	}
+	if( utf8_character_additional_bytes >= 2 )
+	{
+		byte_value3 = utf8_string[ safe_utf8_string_index + 2 ];
+
+		if( ( byte_value3 < 0x80 )
+		 || ( byte_value3 > 0xbf ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 3rd UTF-8 character byte: 0x%02" PRIx8 ".",
+			 function,
+			 byte_value3 );
+
+			return( -1 );
+		}
+		result = 1;
+
+		switch( byte_value2 )
+		{
+			case 0xe0:
+				if( ( byte_value2 < 0xa0 )
+				 || ( byte_value2 > 0xbf ) )
+				{
+					result = 0;
+				}
+				break;
+
+			case 0xed:
+				if( ( byte_value2 < 0x80 )
+				 || ( byte_value2 > 0x9f ) )
+				{
+					result = 0;
+				}
+				break;
+
+			default:
+				break;
+		}
+		if( result == 0 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 2nd and 3rd UTF-8 character byte pair: 0x%02" PRIx8 " 0x%02" PRIx8 ".",
+			 function,
+			 byte_value2,
+			 byte_value3 );
+
+			return( -1 );
+		}
+		safe_unicode_character <<= 6;
+		safe_unicode_character += byte_value3;
+
+		if( utf8_character_additional_bytes == 2 )
+		{
+			safe_unicode_character -= 0x0e2080;
+		}
+	}
+	if( utf8_character_additional_bytes >= 3 )
+	{
+		byte_value4 = utf8_string[ safe_utf8_string_index + 3 ];
+
+		if( ( byte_value4 < 0x80 )
+		 || ( byte_value4 > 0xbf ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+			 "%s: invalid 4th UTF-8 character byte: 0x%02" PRIx8 ".",
+			 function,
+			 byte_value4 );
+
+			return( -1 );
+		}
+		safe_unicode_character <<= 6;
+		safe_unicode_character += byte_value4;
+
+		if( utf8_character_additional_bytes == 3 )
+		{
+			safe_unicode_character -= 0x03c82080;
+		}
+	}
+	/* Determine if the Unicode character is valid
+	 */
+	if( ( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	*unicode_character = safe_unicode_character;
+	*utf8_string_index = safe_utf8_string_index + 1 + utf8_character_additional_bytes;
+
+	return( 1 );
+}
+
+/* Copies an Unicode character into a UTF-8 string
+ * This function supports upto U+10FFFF (4 byte UTF-8 characters)
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_to_utf8(
+     libuna_unicode_character_t unicode_character,
+     libuna_utf8_character_t *utf8_string,
+     size_t utf8_string_size,
+     size_t *utf8_string_index,
+     libcerror_error_t **error )
+{
+	static char *function                   = "libuna_unicode_character_copy_to_utf8";
+	size_t safe_utf8_string_index           = 0;
+	size_t utf8_character_iterator          = 0;
+	uint8_t utf8_character_additional_bytes = 0;
+	uint8_t utf8_first_character_mark       = 0;
+
+	if( utf8_string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UTF-8 string.",
+		 function );
+
+		return( -1 );
+	}
+	if( utf8_string_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UTF-8 string size value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	if( utf8_string_index == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UTF-8 string index.",
+		 function );
+
+		return( -1 );
+	}
+	safe_utf8_string_index = *utf8_string_index;
+
+	if( safe_utf8_string_index >= utf8_string_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UTF-8 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine if the Unicode character is valid
+	 */
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	/* Determine how many UTF-8 character bytes are required
+	 */
+	if( unicode_character < 0x080 )
+	{
+		utf8_character_additional_bytes = 0;
+		utf8_first_character_mark       = 0;
+	}
+	else if( unicode_character < 0x0800 )
+	{
+		utf8_character_additional_bytes = 1;
+		utf8_first_character_mark       = 0x0c0;
+	}
+	else if( unicode_character < 0x010000 )
+	{
+		utf8_character_additional_bytes = 2;
+		utf8_first_character_mark       = 0x0e0;
+	}
+	else
+	{
+		utf8_character_additional_bytes = 3;
+		utf8_first_character_mark       = 0x0f0;
+	}
+	/* Convert Unicode character into UTF-8 character bytes
+	 */
+	if( ( utf8_character_additional_bytes > utf8_string_size )
+	 || ( safe_utf8_string_index >= ( utf8_string_size - utf8_character_additional_bytes ) ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
+		 "%s: UTF-8 string too small.",
+		 function );
+
+		return( -1 );
+	}
+	for( utf8_character_iterator = safe_utf8_string_index + utf8_character_additional_bytes;
+	     utf8_character_iterator > safe_utf8_string_index;
+	     utf8_character_iterator-- )
+	{
+		utf8_string[ utf8_character_iterator ] = (libuna_utf8_character_t) ( ( unicode_character & 0x0bf ) | 0x080 );
+
+		unicode_character >>= 6;
+	}
+	utf8_string[ safe_utf8_string_index ] = (libuna_utf8_character_t) ( unicode_character | utf8_first_character_mark );
+
+	*utf8_string_index = safe_utf8_string_index + 1 + utf8_character_additional_bytes;
+
+	return( 1 );
+}
+
+/* Determines the size of an UTF-8 character from an Unicode character
+ * This function supports upto U+7FFFFFF (6 byte UTF-8 characters)
+ * Adds the size to the UTF-8 character size value
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_size_to_utf8_rfc2279(
+     libuna_unicode_character_t unicode_character,
+     size_t *utf8_character_size,
+     libcerror_error_t **error )
+{
+	static char *function           = "libuna_unicode_character_size_to_utf8_rfc2279";
+	size_t safe_utf8_character_size = 0;
+
+	if( utf8_character_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid UTF-8 character size.",
+		 function );
+
+		return( -1 );
+	}
+	if( unicode_character > LIBUNA_UCS_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	/* RFC 3629 limits the UTF-8 character to consist of a maximum of 4 bytes
+	 * while its predecessor RFC 2279 allowed up to 6 bytes
+	 */
+	if( unicode_character < 0x00000080UL )
+	{
+		safe_utf8_character_size += 1;
+	}
+	else if( unicode_character < 0x00000800UL )
+	{
+		safe_utf8_character_size += 2;
+	}
+	else if( unicode_character < 0x00010000UL )
+	{
+		safe_utf8_character_size += 3;
+	}
+	else if( unicode_character < 0x00200000UL )
+	{
+		safe_utf8_character_size += 4;
+	}
+	else if( unicode_character < 0x04000000UL )
+	{
+		safe_utf8_character_size += 5;
+	}
+	else
+	{
+		safe_utf8_character_size += 6;
+	}
+	*utf8_character_size += safe_utf8_character_size;
+
+	return( 1 );
+}
+
+/* Copies an Unicode character from an UTF-8 string
+ * This function supports upto U+7FFFFFF (6 byte UTF-8 characters)
+ * Returns 1 if successful or -1 on error
+ */
+int libuna_unicode_character_copy_from_utf8_rfc2279(
+     libuna_unicode_character_t *unicode_character,
+     const libuna_utf8_character_t *utf8_string,
+     size_t utf8_string_size,
+     size_t *utf8_string_index,
+     libcerror_error_t **error )
+{
+	static char *function                             = "libuna_unicode_character_copy_from_utf8_rfc2279";
+	libuna_unicode_character_t safe_unicode_character = 0;
+	size_t safe_utf8_string_index                     = 0;
+	uint8_t byte_value1                               = 0;
+	uint8_t byte_value2                               = 0;
+	uint8_t byte_value3                               = 0;
+	uint8_t byte_value4                               = 0;
 	uint8_t byte_value5                               = 0;
+	uint8_t byte_value6                               = 0;
 	uint8_t utf8_character_additional_bytes           = 0;
 
 	if( unicode_character == NULL )
@@ -4137,6 +4367,22 @@ int libuna_unicode_character_copy_from_utf8(
 	 */
 	byte_value1 = utf8_string[ safe_utf8_string_index ];
 
+	/* Determine the UTF-8 character and make sure it is valid
+	 * RFC 3629 limits the UTF-8 character to consist of a maximum of 4 bytes
+	 * while its predecessor RFC 2279 allowed up to 6 bytes
+	 */
+	if( byte_value1 > 0xfd )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
+		 "%s: invalid 1st UTF-8 character byte: 0x%02" PRIx8 ".",
+		 function,
+		 byte_value1 );
+
+		return( -1 );
+	}
 	if( byte_value1 < 0xc0 )
 	{
 		utf8_character_additional_bytes = 0;
@@ -4174,27 +4420,14 @@ int libuna_unicode_character_copy_from_utf8(
 		return( -1 );
 	}
 	/* Determine the UTF-8 character and make sure it is valid
-	 * Unicode limits the UTF-8 character to consist of a maximum of 4 bytes
-	 * while ISO 10646 Universal Character Set (UCS) allows up to 6 bytes
+	 * RFC 3629 limits the UTF-8 character to consist of a maximum of 4 bytes
+	 * while its predecessor RFC 2279 allowed up to 6 bytes
 	 */
-	if( byte_value1 > 0xf4 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-		 "%s: invalid 1st UTF-8 character byte: 0x%02" PRIx8 ".",
-		 function,
-		 byte_value1 );
-
-		return( -1 );
-	}
 	safe_unicode_character = byte_value1;
 
 	if( utf8_character_additional_bytes == 0 )
 	{
-		if( ( byte_value1 >= 0x80 )
-		 && ( byte_value1 < 0xc2 ) )
+		if( byte_value1 >= 0x80 )
 		{
 			libcerror_error_set(
 			 error,
@@ -4211,71 +4444,8 @@ int libuna_unicode_character_copy_from_utf8(
 	{
 		byte_value2 = utf8_string[ safe_utf8_string_index + 1 ];
 
-		if( byte_value2 > 0xbf )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
-			 function,
-			 byte_value2 );
-
-			return( -1 );
-		}
-		if( ( byte_value1 == 0xe0 )
-		 && ( byte_value2 < 0xa0 ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
-			 function,
-			 byte_value2 );
-
-			return( -1 );
-		}
-		else if( ( byte_value1 == 0xed )
-		      && ( byte_value2 > 0x9f ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
-			 function,
-			 byte_value2 );
-
-			return( -1 );
-		}
-		else if( ( byte_value1 == 0xf0 )
-		      && ( byte_value2 < 0x90 ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
-			 function,
-			 byte_value2 );
-
-			return( -1 );
-		}
-		else if( ( byte_value1 == 0xf4 )
-		      && ( byte_value2 > 0x8f ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
-			 "%s: invalid 2nd UTF-8 character byte: 0x%02" PRIx8 ".",
-			 function,
-			 byte_value2 );
-
-			return( -1 );
-		}
-		else if( byte_value2 < 0x80 )
+		if( ( byte_value2 < 0x80 )
+		 || ( byte_value2 > 0xbf ) )
 		{
 			libcerror_error_set(
 			 error,
@@ -4372,8 +4542,10 @@ int libuna_unicode_character_copy_from_utf8(
 	}
 	if( utf8_character_additional_bytes == 5 )
 	{
-		if( ( utf8_string[ safe_utf8_string_index + 5 ] < 0x80 )
-		  || ( utf8_string[ safe_utf8_string_index + 5 ] > 0xbf ) )
+		byte_value6 = utf8_string[ safe_utf8_string_index + 5 ];
+
+		if( ( byte_value6 < 0x80 )
+		  || ( byte_value6 > 0xbf ) )
 		{
 			libcerror_error_set(
 			 error,
@@ -4381,19 +4553,26 @@ int libuna_unicode_character_copy_from_utf8(
 			 LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE,
 			 "%s: invalid 6th UTF-8 character byte: 0x%02" PRIx8 ".",
 			 function,
-			 utf8_string[ safe_utf8_string_index + 5 ] );
+			 byte_value6 );
 
 			return( -1 );
 		}
 		safe_unicode_character <<= 6;
-		safe_unicode_character += utf8_string[ safe_utf8_string_index + 5 ];
+		safe_unicode_character += byte_value6;
 		safe_unicode_character -= 0x082082080;
 	}
 	/* Determine if the Unicode character is valid
 	 */
-	if( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	if( safe_unicode_character > LIBUNA_UCS_CHARACTER_MAX )
 	{
-		safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	*unicode_character = safe_unicode_character;
 	*utf8_string_index = safe_utf8_string_index + 1 + utf8_character_additional_bytes;
@@ -4402,16 +4581,17 @@ int libuna_unicode_character_copy_from_utf8(
 }
 
 /* Copies an Unicode character into a UTF-8 string
+ * This function supports upto U+7FFFFFF (6 byte UTF-8 characters)
  * Returns 1 if successful or -1 on error
  */
-int libuna_unicode_character_copy_to_utf8(
+int libuna_unicode_character_copy_to_utf8_rfc2279(
      libuna_unicode_character_t unicode_character,
      libuna_utf8_character_t *utf8_string,
      size_t utf8_string_size,
      size_t *utf8_string_index,
      libcerror_error_t **error )
 {
-	static char *function                   = "libuna_unicode_character_copy_to_utf8";
+	static char *function                   = "libuna_unicode_character_copy_to_utf8_rfc2279";
 	size_t safe_utf8_string_index           = 0;
 	size_t utf8_character_iterator          = 0;
 	uint8_t utf8_character_additional_bytes = 0;
@@ -4465,9 +4645,16 @@ int libuna_unicode_character_copy_to_utf8(
 	}
 	/* Determine if the Unicode character is valid
 	 */
-	if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	if( unicode_character > LIBUNA_UCS_CHARACTER_MAX )
 	{
-		unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	/* Determine how many UTF-8 character bytes are required
 	 */
@@ -4552,8 +4739,20 @@ int libuna_unicode_character_size_to_utf16(
 
 		return( -1 );
 	}
-	if( ( unicode_character > LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
-         && ( unicode_character <= LIBUNA_UTF16_CHARACTER_MAX ) )
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
+	}
+	if( unicode_character > LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
 	{
 		*utf16_character_size += 2;
 	}
@@ -4670,15 +4869,30 @@ int libuna_unicode_character_copy_from_utf16(
 		}
 		else
 		{
-			safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+			 "%s: unsupported low surrogate UTF-16 character.",
+			 function );
+
+			return( -1 );
 		}
 	}
 	/* Determine if the Unicode character is valid
 	 */
-	else if( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
-	      && ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	if( ( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	*unicode_character  = safe_unicode_character;
 	*utf16_string_index = safe_utf16_string_index;
@@ -4748,10 +4962,17 @@ int libuna_unicode_character_copy_to_utf16(
 	/* Determine if the Unicode character is valid
 	 */
 	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
-	  && ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
-	 || ( unicode_character > LIBUNA_UTF16_CHARACTER_MAX ) )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	if( unicode_character <= LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
 	{
@@ -4795,6 +5016,7 @@ int libuna_unicode_character_copy_from_utf16_stream(
 	libuna_unicode_character_t safe_unicode_character = 0;
 	libuna_utf16_character_t utf16_surrogate          = 0;
 	size_t safe_utf16_stream_index                    = 0;
+	int byte_order_without_flags                      = 0;
 
 	if( unicode_character == NULL )
 	{
@@ -4840,8 +5062,10 @@ int libuna_unicode_character_copy_from_utf16_stream(
 
 		return( -1 );
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
+	byte_order_without_flags = byte_order & 0xff;
+
+	if( ( byte_order_without_flags != LIBUNA_ENDIAN_BIG )
+	 && ( byte_order_without_flags != LIBUNA_ENDIAN_LITTLE ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -4866,13 +5090,13 @@ int libuna_unicode_character_copy_from_utf16_stream(
 
 		return( -1 );
 	}
-	if( byte_order == LIBUNA_ENDIAN_BIG )
+	if( byte_order_without_flags == LIBUNA_ENDIAN_BIG )
 	{
 		safe_unicode_character   = utf16_stream[ safe_utf16_stream_index ];
 		safe_unicode_character <<= 8;
 		safe_unicode_character  += utf16_stream[ safe_utf16_stream_index + 1 ];
 	}
-	else if( byte_order == LIBUNA_ENDIAN_LITTLE )
+	else if( byte_order_without_flags == LIBUNA_ENDIAN_LITTLE )
 	{
 		safe_unicode_character   = utf16_stream[ safe_utf16_stream_index + 1 ];
 		safe_unicode_character <<= 8;
@@ -4885,14 +5109,17 @@ int libuna_unicode_character_copy_from_utf16_stream(
 	if( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
 	 && ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
 	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unsupported UTF-16 character.",
-		 function );
+		if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+			 "%s: unsupported UTF-16 character.",
+			 function );
 
-		return( -1 );
+			return( -1 );
+		}
 	}
 	/* Determine if the UTF-16 character is within the high surrogate range
 	 */
@@ -4901,47 +5128,67 @@ int libuna_unicode_character_copy_from_utf16_stream(
 	{
 		if( safe_utf16_stream_index > ( utf16_stream_size - 2 ) )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: missing surrogate UTF-16 character bytes.",
-			 function );
+			if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+				 "%s: missing surrogate UTF-16 character bytes.",
+				 function );
 
-			return( -1 );
+				return( -1 );
+			}
 		}
-		if( byte_order == LIBUNA_ENDIAN_BIG )
+		else
 		{
-			utf16_surrogate   = utf16_stream[ safe_utf16_stream_index ];
-			utf16_surrogate <<= 8;
-			utf16_surrogate  += utf16_stream[ safe_utf16_stream_index + 1 ];
-		}
-		else if( byte_order == LIBUNA_ENDIAN_LITTLE )
-		{
-			utf16_surrogate   = utf16_stream[ safe_utf16_stream_index + 1 ];
-			utf16_surrogate <<= 8;
-			utf16_surrogate  += utf16_stream[ safe_utf16_stream_index ];
-		}
-		safe_utf16_stream_index += 2;
+			if( byte_order_without_flags == LIBUNA_ENDIAN_BIG )
+			{
+				utf16_surrogate   = utf16_stream[ safe_utf16_stream_index ];
+				utf16_surrogate <<= 8;
+				utf16_surrogate  += utf16_stream[ safe_utf16_stream_index + 1 ];
+			}
+			else if( byte_order_without_flags == LIBUNA_ENDIAN_LITTLE )
+			{
+				utf16_surrogate   = utf16_stream[ safe_utf16_stream_index + 1 ];
+				utf16_surrogate <<= 8;
+				utf16_surrogate  += utf16_stream[ safe_utf16_stream_index ];
+			}
+			/* Determine if the UTF-16 character is within the low surrogate range
+			 */
+			if( ( utf16_surrogate >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
+			 && ( utf16_surrogate <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+			{
+				safe_unicode_character  -= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START;
+				safe_unicode_character <<= 10;
+				safe_unicode_character  += utf16_surrogate - LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START;
+				safe_unicode_character  += 0x010000;
 
-		/* Determine if the UTF-16 character is within the low surrogate range
-		 */
-		if( ( utf16_surrogate < LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
-		 || ( utf16_surrogate > LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: unsupported low surrogate UTF-16 character.",
-			 function );
+				safe_utf16_stream_index += 2;
+			}
+			else if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+				 "%s: unsupported low surrogate UTF-16 character.",
+				 function );
 
-			return( -1 );
+				return( -1 );
+			}
 		}
-		safe_unicode_character  -= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START;
-		safe_unicode_character <<= 10;
-		safe_unicode_character  += utf16_surrogate - LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START;
-		safe_unicode_character  += 0x010000;
+	}
+	if( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	*unicode_character  = safe_unicode_character;
 	*utf16_stream_index = safe_utf16_stream_index;
@@ -4963,6 +5210,7 @@ int libuna_unicode_character_copy_to_utf16_stream(
 	static char *function                    = "libuna_unicode_character_copy_to_utf16_stream";
 	libuna_utf16_character_t utf16_surrogate = 0;
 	size_t safe_utf16_stream_index           = 0;
+	int byte_order_without_flags             = 0;
 
 	if( utf16_stream == NULL )
 	{
@@ -4997,8 +5245,10 @@ int libuna_unicode_character_copy_to_utf16_stream(
 
 		return( -1 );
 	}
-	if( ( byte_order != LIBUNA_ENDIAN_BIG )
-	 && ( byte_order != LIBUNA_ENDIAN_LITTLE ) )
+	byte_order_without_flags = byte_order & 0xff;
+
+	if( ( byte_order_without_flags != LIBUNA_ENDIAN_BIG )
+	 && ( byte_order_without_flags != LIBUNA_ENDIAN_LITTLE ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -5013,9 +5263,7 @@ int libuna_unicode_character_copy_to_utf16_stream(
 
 	/* Determine if the Unicode character is valid
 	 */
-	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
-	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
-	 || ( unicode_character > LIBUNA_UTF16_CHARACTER_MAX ) )
+	if( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX )
 	{
 		libcerror_error_set(
 		 error,
@@ -5025,6 +5273,21 @@ int libuna_unicode_character_copy_to_utf16_stream(
 		 function );
 
 		return( -1 );
+	}
+	if( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	 && ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	{
+		if( ( byte_order & LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE ) == 0 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+			 "%s: unsupported Unicode character.",
+			 function );
+
+			return( -1 );
+		}
 	}
 	if( unicode_character <= LIBUNA_UNICODE_BASIC_MULTILINGUAL_PLANE_MAX )
 	{
@@ -5112,7 +5375,7 @@ int libuna_unicode_character_copy_to_utf16_stream(
  * Returns 1 if successful or -1 on error
  */
 int libuna_unicode_character_size_to_utf32(
-     libuna_unicode_character_t unicode_character LIBUNA_ATTRIBUTE_UNUSED,
+     libuna_unicode_character_t unicode_character,
      size_t *utf32_character_size,
      libcerror_error_t **error )
 {
@@ -5127,6 +5390,19 @@ int libuna_unicode_character_size_to_utf32(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid UTF-32 character size.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
 		 function );
 
 		return( -1 );
@@ -5207,16 +5483,22 @@ int libuna_unicode_character_copy_from_utf32(
 
 		return( -1 );
 	}
+	safe_unicode_character = utf32_string[ safe_utf32_string_index ];
+
 	/* Determine if the Unicode character is valid
 	 */
-	if( ( utf32_string[ safe_utf32_string_index ] >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
-	 && ( utf32_string[ safe_utf32_string_index ] <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	if( ( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
-	}
-	else
-	{
-		safe_unicode_character = utf32_string[ safe_utf32_string_index ];
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	*unicode_character  = safe_unicode_character;
 	*utf32_string_index = safe_utf32_string_index + 1;
@@ -5286,15 +5568,20 @@ int libuna_unicode_character_copy_to_utf32(
 	/* Determine if the Unicode character is valid
 	 */
 	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
-	  && ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
-	 || ( unicode_character > LIBUNA_UTF32_CHARACTER_MAX ) )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		utf32_string[ safe_utf32_string_index ] = (libuna_utf32_character_t) LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
-	else
-	{
-		utf32_string[ safe_utf32_string_index ] = (libuna_utf32_character_t) unicode_character;
-	}
+	utf32_string[ safe_utf32_string_index ] = (libuna_utf32_character_t) unicode_character;
+
 	*utf32_string_index = safe_utf32_string_index + 1;
 
 	return( 1 );
@@ -5407,10 +5694,18 @@ int libuna_unicode_character_copy_from_utf32_stream(
 	}
 	/* Determine if the Unicode character is valid
 	 */
-	if( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_START )
-	 && ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	if( ( ( safe_unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
+	  &&  ( safe_unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( safe_unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		safe_unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	*unicode_character  = safe_unicode_character;
 	*utf32_stream_index = safe_utf32_stream_index + 4;
@@ -5494,10 +5789,17 @@ int libuna_unicode_character_copy_to_utf32_stream(
 	/* Determine if the Unicode character is valid
 	 */
 	if( ( ( unicode_character >= LIBUNA_UNICODE_SURROGATE_HIGH_RANGE_START )
-	  && ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
-	 || ( unicode_character > LIBUNA_UTF32_CHARACTER_MAX ) )
+	  &&  ( unicode_character <= LIBUNA_UNICODE_SURROGATE_LOW_RANGE_END ) )
+	 || ( unicode_character > LIBUNA_UNICODE_CHARACTER_MAX ) )
 	{
-		unicode_character = LIBUNA_UNICODE_REPLACEMENT_CHARACTER;
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: unsupported Unicode character.",
+		 function );
+
+		return( -1 );
 	}
 	if( byte_order == LIBUNA_ENDIAN_BIG )
 	{

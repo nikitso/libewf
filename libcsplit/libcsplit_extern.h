@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,17 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCSPLIT_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCSPLIT_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCSPLIT_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCSPLIT for local use of libcsplit
  */
 #if !defined( HAVE_LOCAL_LIBCSPLIT )
 
 #include <libcsplit/extern.h>
 
-#define LIBCSPLIT_EXTERN_VARIABLE	LIBCSPLIT_EXTERN
-
 #else
 #define LIBCSPLIT_EXTERN		/* extern */
-#define LIBCSPLIT_EXTERN_VARIABLE	extern
+#define LIBCSPLIT_EXTERN_VARIABLE	LIBCSPLIT_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCSPLIT ) */
 

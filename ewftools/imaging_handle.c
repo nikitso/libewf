@@ -1,7 +1,7 @@
 /*
  * Imaging handle
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -54,7 +54,7 @@
 #define IMAGING_HANDLE_INPUT_BUFFER_SIZE		64
 #define IMAGING_HANDLE_STRING_SIZE			1024
 #define IMAGING_HANDLE_NOTIFY_STREAM			stdout
-#define IMAGING_HANDLE_MAXIMUM_PROCESS_BUFFERS_SIZE	64 * 1024 * 1024
+#define IMAGING_HANDLE_MAXIMUM_PROCESS_BUFFERS_SIZE	256 * 1024 * 1024
 
 /* Creates an imaging handle
  * Make sure the value imaging_handle is referencing, is set to NULL
@@ -166,7 +166,7 @@ int imaging_handle_initialize(
 	}
 	if( calculate_md5 != 0 )
 	{
-		( *imaging_handle )->calculated_md5_hash_string = system_string_allocate(
+		( *imaging_handle )->calculated_md5_hash_string = narrow_string_allocate(
 								   33 );
 
 		if( ( *imaging_handle )->calculated_md5_hash_string == NULL )
@@ -204,16 +204,6 @@ int imaging_handle_initialize(
 on_error:
 	if( *imaging_handle != NULL )
 	{
-		if( ( *imaging_handle )->calculated_sha1_hash_string != NULL )
-		{
-			memory_free(
-			 ( *imaging_handle )->calculated_sha1_hash_string );
-		}
-		if( ( *imaging_handle )->calculated_md5_hash_string != NULL )
-		{
-			memory_free(
-			 ( *imaging_handle )->calculated_md5_hash_string );
-		}
 		if( ( *imaging_handle )->output_handle != NULL )
 		{
 			libewf_handle_free(
@@ -428,7 +418,7 @@ int imaging_handle_signal_abort(
 		return( -1 );
 	}
 	if( imaging_handle->secondary_output_handle != NULL )
-	{	
+	{
 		if( libewf_handle_signal_abort(
 		     imaging_handle->output_handle,
 		     error ) != 1 )
@@ -969,7 +959,7 @@ on_error:
 }
 
 /* Closes the imaging handle
- * Returns the 0 if succesful or -1 on error
+ * Returns the 0 if successful or -1 on error
  */
 int imaging_handle_close(
      imaging_handle_t *imaging_handle,
@@ -1502,17 +1492,6 @@ int imaging_handle_finalize_integrity_hash(
 	}
 	if( imaging_handle->calculate_md5 != 0 )
 	{
-		if( imaging_handle->calculated_md5_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid imaging handle - missing calculated MD5 hash string.",
-			 function );
-
-			return( -1 );
-		}
 		if( libhmac_md5_finalize(
 		     imaging_handle->md5_context,
 		     calculated_md5_hash,
@@ -1547,17 +1526,6 @@ int imaging_handle_finalize_integrity_hash(
 	}
 	if( imaging_handle->calculate_sha1 != 0 )
 	{
-		if( imaging_handle->calculated_sha1_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid imaging handle - missing calculated SHA1 hash string.",
-			 function );
-
-			return( -1 );
-		}
 		if( libhmac_sha1_finalize(
 		     imaging_handle->sha1_context,
 		     calculated_sha1_hash,
@@ -1592,17 +1560,6 @@ int imaging_handle_finalize_integrity_hash(
 	}
 	if( imaging_handle->calculate_sha256 != 0 )
 	{
-		if( imaging_handle->calculated_sha256_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid imaging handle - missing calculated SHA256 hash string.",
-			 function );
-
-			return( -1 );
-		}
 		if( libhmac_sha256_finalize(
 		     imaging_handle->sha256_context,
 		     calculated_sha256_hash,
@@ -1992,7 +1949,7 @@ int imaging_handle_output_storage_media_buffer_callback(
 		 "%s: invalid imaging handle.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( storage_media_buffer == NULL )
 	{
@@ -2003,7 +1960,7 @@ int imaging_handle_output_storage_media_buffer_callback(
 		 "%s: invalid storage media buffer.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( imaging_handle->abort != 0 )
 	{
@@ -2165,31 +2122,34 @@ int imaging_handle_output_storage_media_buffer_callback(
 		}
 		storage_media_buffer = NULL;
 
-		if( imaging_handle->acquiry_size == 0 )
+		if( imaging_handle->process_status != NULL )
 		{
-			result = process_status_update_unknown_total(
-			          imaging_handle->process_status,
-			          imaging_handle->last_offset_written,
-			          &error );
-		}
-		else
-		{
-			result = process_status_update(
-			          imaging_handle->process_status,
-			          imaging_handle->last_offset_written,
-			          imaging_handle->acquiry_size,
-			          &error );
-		}
-		if( result != 1 )
-		{
-			libcerror_error_set(
-			 &error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to update process status.",
-			 function );
+			if( imaging_handle->acquiry_size == 0 )
+			{
+				result = process_status_update_unknown_total(
+				          imaging_handle->process_status,
+				          imaging_handle->last_offset_written,
+				          &error );
+			}
+			else
+			{
+				result = process_status_update(
+				          imaging_handle->process_status,
+				          imaging_handle->last_offset_written,
+				          imaging_handle->acquiry_size,
+				          &error );
+			}
+			if( result != 1 )
+			{
+				libcerror_error_set(
+				 &error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+				 "%s: unable to update process status.",
+				 function );
 
-			goto on_error;
+				goto on_error;
+			}
 		}
 	}
 	return( 1 );
@@ -3792,8 +3752,6 @@ int imaging_handle_set_compression_values(
 			if( imaging_handle->compression_method != LIBEWF_COMPRESSION_METHOD_DEFLATE )
 			{
 				imaging_handle->compression_method = LIBEWF_COMPRESSION_METHOD_DEFLATE;
-
-				result = 0;
 			}
 		}
 		segment_index++;
@@ -4487,9 +4445,6 @@ int imaging_handle_set_number_of_threads(
 
 		return( -1 );
 	}
-	string_length = system_string_length(
-	                 string );
-
 	if( string[ 0 ] != (system_character_t) '-' )
 	{
 		string_length = system_string_length(
@@ -4750,7 +4705,7 @@ int imaging_handle_set_additional_digest_types(
 	if( ( calculate_sha1 != 0 )
 	 && ( imaging_handle->calculate_sha1 == 0 ) )
 	{
-		imaging_handle->calculated_sha1_hash_string = system_string_allocate(
+		imaging_handle->calculated_sha1_hash_string = narrow_string_allocate(
 		                                               41 );
 
 		if( imaging_handle->calculated_sha1_hash_string == NULL )
@@ -4769,7 +4724,7 @@ int imaging_handle_set_additional_digest_types(
 	if( ( calculate_sha256 != 0 )
 	 && ( imaging_handle->calculate_sha256 == 0 ) )
 	{
-		imaging_handle->calculated_sha256_hash_string = system_string_allocate(
+		imaging_handle->calculated_sha256_hash_string = narrow_string_allocate(
 		                                                 65 );
 
 		if( imaging_handle->calculated_sha256_hash_string == NULL )
@@ -4840,7 +4795,7 @@ int imaging_handle_set_output_values(
 {
 	system_character_t acquiry_operating_system[ 32 ];
 
-#if defined( HAVE_GUID_SUPPORT ) || defined( WINAPI )
+#if defined( HAVE_GUID_SUPPORT )
 	uint8_t guid[ GUID_SIZE ];
 
 	uint8_t guid_type     = 0;
@@ -5402,7 +5357,7 @@ int imaging_handle_set_output_values(
 			return( -1 );
 		}
 	}
-#if defined( HAVE_GUID_SUPPORT ) || defined( WINAPI )
+#if defined( HAVE_GUID_SUPPORT )
 	if( ( imaging_handle->ewf_format == LIBEWF_FORMAT_ENCASE5 )
 	 || ( imaging_handle->ewf_format == LIBEWF_FORMAT_ENCASE6 )
 	 || ( imaging_handle->ewf_format == LIBEWF_FORMAT_ENCASE7 )
@@ -5470,7 +5425,8 @@ int imaging_handle_set_output_values(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_GUID_SUPPORT ) */
+
 	return( 1 );
 }
 
@@ -5732,13 +5688,11 @@ int imaging_handle_set_hash_value(
      imaging_handle_t *imaging_handle,
      char *hash_value_identifier,
      size_t hash_value_identifier_length,
-     system_character_t *hash_value,
+     char *hash_value,
      size_t hash_value_length,
      libcerror_error_t **error )
 {
-	uint8_t *utf8_hash_value    = NULL;
-	static char *function       = "imaging_handle_set_hash_value";
-	size_t utf8_hash_value_size = 0;
+	static char *function = "imaging_handle_set_hash_value";
 
 	if( imaging_handle == NULL )
 	{
@@ -5751,57 +5705,12 @@ int imaging_handle_set_hash_value(
 
 		return( -1 );
 	}
-	if( ewftools_string_size_to_utf8_string(
-	     hash_value,
-	     hash_value_length + 1,
-	     &utf8_hash_value_size,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_CONVERSION,
-		 LIBCERROR_CONVERSION_ERROR_GENERIC,
-		 "%s: unable to determine UTF-8 hash value size.",
-		 function );
-
-		goto on_error;
-	}
-	utf8_hash_value = (uint8_t *) memory_allocate(
-	                               sizeof( uint8_t ) * utf8_hash_value_size );
-
-	if( utf8_hash_value == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_MEMORY,
-		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-		 "%s: unable to create UTF-8 hash value.",
-		 function );
-
-		goto on_error;
-	}
-	if( ewftools_string_copy_to_utf8_string(
-	     hash_value,
-	     hash_value_length + 1,
-	     utf8_hash_value,
-	     utf8_hash_value_size,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_CONVERSION,
-		 LIBCERROR_CONVERSION_ERROR_GENERIC,
-		 "%s: unable to set UTF-8 hash value.",
-		 function );
-
-		goto on_error;
-	}
 	if( libewf_handle_set_utf8_hash_value(
 	     imaging_handle->output_handle,
 	     (uint8_t *) hash_value_identifier,
 	     hash_value_identifier_length,
-	     utf8_hash_value,
-	     utf8_hash_value_size - 1,
+	     (uint8_t *) hash_value,
+	     hash_value_length,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -5812,7 +5721,7 @@ int imaging_handle_set_hash_value(
 		 function,
 		 hash_value_identifier );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( imaging_handle->secondary_output_handle != NULL )
 	{
@@ -5820,8 +5729,8 @@ int imaging_handle_set_hash_value(
 		     imaging_handle->secondary_output_handle,
 		     (uint8_t *) hash_value_identifier,
 		     hash_value_identifier_length,
-		     utf8_hash_value,
-		     utf8_hash_value_size - 1,
+		     (uint8_t *) hash_value,
+		     hash_value_length,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
@@ -5832,21 +5741,10 @@ int imaging_handle_set_hash_value(
 			 function,
 			 hash_value_identifier );
 
-			goto on_error;
+			return( -1 );
 		}
 	}
-	memory_free(
-	 utf8_hash_value );
-
 	return( 1 );
-
-on_error:
-	if( utf8_hash_value != NULL )
-	{
-		memory_free(
-		 utf8_hash_value );
-	}
-	return( -1 );
 }
 
 /* Appends a read error to the output handle
@@ -7066,23 +6964,56 @@ int imaging_handle_print_hashes(
 	}
 	if( imaging_handle->calculate_md5 != 0 )
 	{
+		if( imaging_handle->calculated_md5_hash_string == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: invalid export handle - missing calculated MD5 hash string.",
+			 function );
+
+			return( -1 );
+		}
 		fprintf(
 		 stream,
-		 "MD5 hash calculated over data:\t\t%" PRIs_SYSTEM "\n",
+		 "MD5 hash calculated over data:\t\t%s\n",
 		 imaging_handle->calculated_md5_hash_string );
 	}
 	if( imaging_handle->calculate_sha1 != 0 )
 	{
+		if( imaging_handle->calculated_sha1_hash_string == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: invalid export handle - missing calculated SHA1 hash string.",
+			 function );
+
+			return( -1 );
+		}
 		fprintf(
 		 stream,
-		 "SHA1 hash calculated over data:\t\t%" PRIs_SYSTEM "\n",
+		 "SHA1 hash calculated over data:\t\t%s\n",
 		 imaging_handle->calculated_sha1_hash_string );
 	}
 	if( imaging_handle->calculate_sha256 != 0 )
 	{
+		if( imaging_handle->calculated_sha256_hash_string == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: invalid export handle - missing calculated SHA256 hash string.",
+			 function );
+
+			return( -1 );
+		}
 		fprintf(
 		 stream,
-		 "SHA256 hash calculated over data:\t%" PRIs_SYSTEM "\n",
+		 "SHA256 hash calculated over data:\t%s\n",
 		 imaging_handle->calculated_sha256_hash_string );
 	}
 	return( 1 );

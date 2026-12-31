@@ -1,7 +1,7 @@
 /*
  * Huffman tree functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -42,7 +42,7 @@ struct libewf_huffman_tree
 
 	/* The symbols array
 	 */
-	int *symbols;
+	uint16_t *symbols;
 
 	/* The code size counts array
 	 */
@@ -68,7 +68,7 @@ int libewf_huffman_tree_build(
 int libewf_huffman_tree_get_symbol_from_bit_stream(
      libewf_huffman_tree_t *huffman_tree,
      libewf_bit_stream_t *bit_stream,
-     uint32_t *symbol,
+     uint16_t *symbol,
      libcerror_error_t **error );
 
 #if defined( __cplusplus )

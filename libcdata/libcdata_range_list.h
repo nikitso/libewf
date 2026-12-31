@@ -1,7 +1,7 @@
 /*
  * Range list
  *
- * Copyright (C) 2006-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -355,6 +355,13 @@ int libcdata_range_list_get_range_at_offset(
 
 LIBCDATA_EXTERN \
 int libcdata_range_list_range_is_present(
+     libcdata_range_list_t *range_list,
+     uint64_t range_start,
+     uint64_t range_size,
+     libcerror_error_t **error );
+
+LIBCDATA_EXTERN \
+int libcdata_range_list_range_has_overlapping_range(
      libcdata_range_list_t *range_list,
      uint64_t range_start,
      uint64_t range_size,

@@ -1,7 +1,7 @@
 /*
  * Support function of libewf .net managed wrapper
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -43,11 +43,17 @@ using namespace System::Security::Permissions;
 [assembly:AssemblyConfigurationAttribute("")];
 [assembly:AssemblyCompanyAttribute("")];
 [assembly:AssemblyProductAttribute("ewf.net")];
-[assembly:AssemblyCopyrightAttribute("Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>")];
+[assembly:AssemblyCopyrightAttribute("Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>")];
 [assembly:AssemblyTrademarkAttribute("")];
 [assembly:AssemblyCultureAttribute("")];
 
 [assembly:AssemblyVersionAttribute("1.0.*")];
+
+[assembly:ComVisible(false)];
+
+[assembly:CLSCompliantAttribute(true)];
+
+[assembly:SecurityPermission(SecurityAction::RequestMinimum, UnmanagedCode = true)];
 
 namespace EWF {
 

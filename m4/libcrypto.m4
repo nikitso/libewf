@@ -1,6 +1,6 @@
 dnl Checks for libcrypto required headers and functions
 dnl
-dnl Version: 20200719
+dnl Version: 20260606
 
 dnl Function to detect whether openssl/evp.h can be used in combination with zlib.h
 AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_ZLIB_COMPATIBILE],
@@ -23,23 +23,43 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_XTS_DUPLICATE_KEYS_SUPPORT],
   [AC_CACHE_CHECK(
     [if `EVP_CipherInit_ex' can be used with duplicate keys],
     [ac_cv_openssl_xts_duplicate_keys],
-    [AC_LANG_PUSH(C)
-    AC_LINK_IFELSE(
+    [BACKUP_LIBS="$LIBS"
+    LIBS="$LIBS $ac_cv_libcrypto_LIBADD"
+    AC_LANG_PUSH(C)
+
+    AC_RUN_IFELSE(
       [AC_LANG_PROGRAM(
-        [[#include <openssl/err.h>
+        [[#include <stdlib.h>
+#include <openssl/err.h>
 #include <openssl/evp.h>]],
         [[unsigned char key[ 16 ] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+int result = 0;
+
+#if defined( HAVE_EVP_CIPHER_CTX_INIT )
 EVP_CIPHER_CTX ctx;
-int result;
 
 EVP_CIPHER_CTX_init( &ctx );
-result = EVP_CipherInit_ex(ctx, EVP_aes_128_xts(), NULL, key, key, 0);
-EVP_CIPHER_CTX_cleanup( &ctx );
+#else
+EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+#endif
 
-return( result == 1 ); ]] )],
+result = EVP_CipherInit_ex(ctx, EVP_aes_128_xts(), NULL, key, key, 0);
+
+#if defined( HAVE_EVP_CIPHER_CTX_INIT )
+EVP_CIPHER_CTX_cleanup( &ctx );
+#else
+EVP_CIPHER_CTX_free( ctx );
+#endif
+
+if( result != 1 ) return( EXIT_FAILURE );
+
+return( EXIT_SUCCESS ); ]] )],
       [ac_cv_openssl_xts_duplicate_keys=yes],
-      [ac_cv_openssl_xts_duplicate_keys=no])
+      [ac_cv_openssl_xts_duplicate_keys=no],
+      [ac_cv_openssl_xts_duplicate_keys=undetermined])
+
     AC_LANG_POP(C)])
+    LIBS="$BACKUP_LIBS"
   ])
 
 dnl Function to detect if libcrypto (openssl) EVP functions are available
@@ -48,17 +68,28 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP],
 
   AS_IF(
     [test "x$ac_cv_header_openssl_evp_h" = xno],
-    [ac_cv_libcrypto=no
-    ac_cv_libcrypto_evp=no],
+    [ac_cv_libcrypto_evp=no],
     [AX_LIBCRYPTO_CHECK_OPENSSL_EVP_ZLIB_COMPATIBILE
 
     AS_IF(
       [test "x$ac_cv_openssl_evp_zlib_compatible" = xyes],
-      [ac_cv_libcrypto=yes
-      ac_cv_libcrypto_evp=yes],
-      [ac_cv_libcrypto=no
-      ac_cv_libcrypto_evp=no])
+      [ac_cv_libcrypto_evp=yes],
+      [ac_cv_libcrypto_evp=no])
     ])
+
+    AS_IF(
+      [test "x$ac_cv_libcrypto_evp" = xyes],
+      [AC_DEFINE(
+        [HAVE_OPENSSL_EVP_H],
+        [1],
+        [Define to 1 if you have the <openssl/evp.h> header file.])
+      AC_SUBST(
+        [HAVE_OPENSSL_EVP_H],
+        [1]) ],
+      [AC_SUBST(
+        [HAVE_OPENSSL_EVP_H],
+        [0])
+      ])
   ])
 
 dnl Function to detect if libcrypto (openssl) EVP MD functions are available
@@ -101,9 +132,36 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_MD],
 
   AC_CHECK_LIB(
     crypto,
-    EVP_DigestInit_ex,
+    EVP_DigestInit_ex2,
     [ac_cv_libcrypto_dummy=yes],
-    [ac_cv_libcrypto_evp_md=no])
+    [ac_cv_libcrypto_dummy=no])
+
+  AS_IF(
+    [test "x$ac_cv_lib_crypto_EVP_DigestInit_ex2" = xyes],
+    [dnl Check for OpenSSL 3 API functions
+    AC_CHECK_LIB(
+      crypto,
+      EVP_MD_CTX_reset,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_md=no])
+    AC_CHECK_LIB(
+      crypto,
+      EVP_MD_fetch,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_md=no])
+    AC_CHECK_LIB(
+      crypto,
+      EVP_MD_free,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_md=no])
+    ],
+    [AC_CHECK_LIB(
+      crypto,
+      EVP_DigestInit_ex,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_md=no])
+    ])
+
   AC_CHECK_LIB(
     crypto,
     EVP_DigestUpdate,
@@ -116,7 +174,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_MD],
     [ac_cv_libcrypto_evp_md=no])
 
   AS_IF(
-    [test "x$ac_cv_enable_openssl_evp_md" = xyes && "x$ac_cv_libcrypto_evp_md" = xno],
+    [test "x$ac_cv_enable_openssl_evp_md" = xyes && test "x$ac_cv_libcrypto_evp_md" = xno],
     [AC_MSG_FAILURE(
       [Missing OpenSSL EVP MD support],
       [1])
@@ -127,7 +185,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_MD],
     [AC_DEFINE(
       [HAVE_EVP_MD_CTX_INIT],
       [1],
-      [Define to 1 if you have the `EVP_MD_CTX_init' function".])
+      [Define to 1 if you have the `EVP_MD_CTX_init' function.])
     ])
 
   AS_IF(
@@ -135,7 +193,15 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_MD],
     [AC_DEFINE(
       [HAVE_EVP_MD_CTX_CLEANUP],
       [1],
-      [Define to 1 if you have the `EVP_MD_CTX_cleanup' function".])
+      [Define to 1 if you have the `EVP_MD_CTX_cleanup' function.])
+    ])
+
+  AS_IF(
+    [test "x$ac_cv_lib_crypto_EVP_DigestInit_ex2" = xyes],
+    [AC_DEFINE(
+      [HAVE_EVP_DIGESTINIT_EX2],
+      [1],
+      [Define to 1 if you have the `EVP_DigestInit_ex2' function.])
     ])
   ])
 
@@ -152,7 +218,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_MD5],
     [AC_DEFINE(
       [HAVE_EVP_MD5],
       [1],
-      [Define to 1 if you have the `EVP_md5' function".])
+      [Define to 1 if you have the `EVP_md5' function.])
     ])
   ])
 
@@ -169,7 +235,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_SHA1],
     [AC_DEFINE(
       [HAVE_EVP_SHA1],
       [1],
-      [Define to 1 if you have the `EVP_sha1' function".])
+      [Define to 1 if you have the `EVP_sha1' function.])
     ])
   ])
 
@@ -186,7 +252,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_SHA224],
     [AC_DEFINE(
       [HAVE_EVP_SHA224],
       [1],
-      [Define to 1 if you have the `EVP_sha224' function".])
+      [Define to 1 if you have the `EVP_sha224' function.])
     ])
   ])
 
@@ -203,7 +269,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_SHA256],
     [AC_DEFINE(
       [HAVE_EVP_SHA256],
       [1],
-      [Define to 1 if you have the `EVP_sha256' function".])
+      [Define to 1 if you have the `EVP_sha256' function.])
     ])
   ])
 
@@ -220,7 +286,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_SHA512],
     [AC_DEFINE(
       [HAVE_EVP_SHA512],
       [1],
-      [Define to 1 if you have the `EVP_sha512' function".])
+      [Define to 1 if you have the `EVP_sha512' function.])
     ])
   ])
 
@@ -420,15 +486,41 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_CIPHER],
 
   AC_CHECK_LIB(
     crypto,
-    EVP_CIPHER_CTX_set_padding,
+    EVP_CipherInit_ex2,
     [ac_cv_libcrypto_dummy=yes],
-    [ac_cv_libcrypto_evp_cipher=no])
+    [ac_cv_libcrypto_dummy=no])
 
-  AC_CHECK_LIB(
-    crypto,
-    EVP_CipherInit_ex,
-    [ac_cv_libcrypto_dummy=yes],
-    [ac_cv_libcrypto_evp_cipher=no])
+  AS_IF(
+    [test "x$ac_cv_lib_crypto_EVP_CipherInit_ex2" = xyes],
+    [dnl Check for OpenSSL 3 API functions
+    AC_CHECK_LIB(
+      crypto,
+      EVP_CIPHER_CTX_reset,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_cipher=no])
+    AC_CHECK_LIB(
+      crypto,
+      EVP_CIPHER_fetch,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_cipher=no])
+    AC_CHECK_LIB(
+      crypto,
+      EVP_CIPHER_free,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_cipher=no])
+    ],
+    [AC_CHECK_LIB(
+      crypto,
+      EVP_CipherInit_ex,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_cipher=no])
+    AC_CHECK_LIB(
+      crypto,
+      EVP_CIPHER_CTX_set_padding,
+      [ac_cv_libcrypto_dummy=yes],
+      [ac_cv_libcrypto_evp_cipher=no])
+    ])
+
   AC_CHECK_LIB(
     crypto,
     EVP_CipherUpdate,
@@ -441,7 +533,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_CIPHER],
     [ac_cv_libcrypto_evp_cipher=no])
 
   AS_IF(
-    [test "x$ac_cv_enable_openssl_evp_cipher" = xyes && "x$ac_cv_libcrypto_evp_cipher" = xno],
+    [test "x$ac_cv_enable_openssl_evp_cipher" = xyes && test "x$ac_cv_libcrypto_evp_cipher" = xno],
     [AC_MSG_FAILURE(
       [Missing OpenSSL EVP CIPHER support],
       [1])
@@ -452,7 +544,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_CIPHER],
     [AC_DEFINE(
       [HAVE_EVP_CIPHER_CTX_INIT],
       [1],
-      [Define to 1 if you have the `EVP_CIPHER_CTX_init' function".])
+      [Define to 1 if you have the `EVP_CIPHER_CTX_init' function.])
     ])
 
   AS_IF(
@@ -460,7 +552,15 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_EVP_CIPHER],
     [AC_DEFINE(
       [HAVE_EVP_CIPHER_CTX_CLEANUP],
       [1],
-      [Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function".])
+      [Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function.])
+    ])
+
+  AS_IF(
+    [test "x$ac_cv_lib_crypto_EVP_CipherInit_ex2" = xyes],
+    [AC_DEFINE(
+      [HAVE_EVP_CIPHERINIT_EX2],
+      [1],
+      [Define to 1 if you have the `EVP_CipherInit_ex2' function.])
     ])
   ])
 
@@ -505,7 +605,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_AES],
       [AC_DEFINE(
         [HAVE_AES_CBC_ENCRYPT],
         [1],
-        [Define to 1 if you have the `AES_cbc_encrypt' function".])
+        [Define to 1 if you have the `AES_cbc_encrypt' function.])
       ])
 
     AS_IF(
@@ -513,7 +613,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_OPENSSL_AES],
       [AC_DEFINE(
         [HAVE_AES_ECB_ENCRYPT],
         [1],
-        [Define to 1 if you have the `AES_ecb_encrypt' function".])
+        [Define to 1 if you have the `AES_ecb_encrypt' function.])
       ])
     ])
 
@@ -537,8 +637,10 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_LIB],
     [test "x$ac_cv_enable_shared_libs" = xno || test "x$ac_cv_with_openssl" = xno],
     [ac_cv_libcrypto=no],
     [dnl Check if the directory provided as parameter exists
+    dnl For both --with-openssl which returns "yes" and --with-openssl= which returns ""
+    dnl treat them as auto-detection.
     AS_IF(
-      [test "x$ac_cv_with_openssl" != x && test "x$ac_cv_with_openssl" != xauto-detect],
+      [test "x$ac_cv_with_openssl" != x && test "x$ac_cv_with_openssl" != xauto-detect && test "x$ac_cv_with_openssl" != xyes],
       [AS_IF(
         [test -d "$ac_cv_with_openssl"],
         [CFLAGS="$CFLAGS -I${ac_cv_with_openssl}/include"
@@ -569,27 +671,12 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_LIB],
       [dnl Check for headers
       AC_CHECK_HEADERS([openssl/opensslv.h])
 
-      AX_LIBCRYPTO_CHECK_OPENSSL_EVP
-
       AS_IF(
-        [test "x$ac_cv_libcrypto_evp" != xyes && test "$ac_cv_header_openssl_opensslv" = xyes],
+        [test "x$ac_cv_header_openssl_opensslv" = xyes],
         [ac_cv_libcrypto=yes])
       ])
-
-    dnl Setup libcrypto (openssl) parameters
-    AS_IF(
-      [test "x$ac_cv_libcrypto" = xyes && test "x$ac_cv_libcrypto_evp" = xyes],
-      [AC_DEFINE(
-        [HAVE_OPENSSL_EVP_H],
-        [1],
-        [Define to 1 if you have the <openssl/evp.h> header file.])
-      AC_SUBST(
-        [HAVE_OPENSSL_EVP_H],
-        [1]) ],
-      [AC_SUBST(
-        [HAVE_OPENSSL_EVP_H],
-        [0])
-      ])
+    ])
+    AX_LIBCRYPTO_CHECK_OPENSSL_EVP
 
     AS_IF(
       [test "x$ac_cv_libcrypto" != xno],
@@ -598,13 +685,18 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_LIB],
         [1],
         [Define to 1 if you have the 'crypto' library (-lcrypto).])
 
-      ac_cv_libcrypto_LIBADD="-lcrypto"
+      ac_cv_libcrypto_CPPFLAGS="$openssl_CFLAGS"
+      ac_cv_libcrypto_LIBADD="$openssl_LIBS"
+
+      AS_IF(
+        [test "x$ac_cv_libcrypto_LIBADD" = x],
+        [ac_cv_libcrypto_LIBADD="-lcrypto"])
 
       dnl On Cygwin also link zlib since libcrypto relies on it
       AS_CASE(
         [$host],
         [*cygwin*],
-        [ac_cv_libcrypto_LIBADD="-lcrypto -lz"])
+        [ac_cv_libcrypto_LIBADD="$ac_cv_libcrypto_LIBADD -lz"])
 
       dnl Enforce the dynamic loader library to be included if available
       AC_CHECK_LIB(
@@ -768,7 +860,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_AES_CBC],
       [AC_DEFINE(
         [HAVE_EVP_CRYPTO_AES_CBC],
         [1],
-        [Define to 1 if you have the `EVP_aes_128_cbc', `EVP_aes_192_cbc' and `EVP_aes_256_cbc' functions".])
+        [Define to 1 if you have the `EVP_aes_128_cbc', `EVP_aes_192_cbc' and `EVP_aes_256_cbc' functions.])
       ])
     ])
   ])
@@ -805,7 +897,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_AES_ECB],
       [AC_DEFINE(
         [HAVE_EVP_CRYPTO_AES_ECB],
         [1],
-        [Define to 1 if you have the `EVP_aes_128_ecb', `EVP_aes_192_ecb' and `EVP_aes_256_ecb' functions".])
+        [Define to 1 if you have the `EVP_aes_128_ecb', `EVP_aes_192_ecb' and `EVP_aes_256_ecb' functions.])
       ])
     ])
   ])
@@ -835,14 +927,14 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_AES_XTS],
     dnl OpenSSL 1.1.1c will error with "xts duplicated keys".
     AX_LIBCRYPTO_CHECK_XTS_DUPLICATE_KEYS_SUPPORT
     AS_IF(
-      [test "x$ac_cv_openssl_xts_duplicate_keys" = xno],
+      [test "x$ac_cv_openssl_xts_duplicate_keys" != xyes],
       [ac_cv_libcrypto_aes_xts=no],
       [AS_IF(
         [test "x$ac_cv_lib_crypto_EVP_aes_128_xts" = xyes && test "x$ac_cv_lib_crypto_EVP_aes_256_xts" = xyes],
         [AC_DEFINE(
           [HAVE_EVP_CRYPTO_AES_XTS],
           [1],
-          [Define to 1 if you have the `EVP_aes_128_xts' and `EVP_aes_256_xts' functions".])
+          [Define to 1 if you have the `EVP_aes_128_xts' and `EVP_aes_256_xts' functions.])
         ])
       ])
     ])
@@ -870,7 +962,7 @@ AC_DEFUN([AX_LIBCRYPTO_CHECK_ENABLE],
     [auto-detect])
 
   AS_IF(
-    [test "x$ac_cv_enable_static_executables" = xno],
+    [test "x$ac_cv_enable_static_executables" != xyes],
     [dnl Check for a shared library version
     AX_LIBCRYPTO_CHECK_LIB])
 

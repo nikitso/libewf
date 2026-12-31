@@ -1,7 +1,7 @@
 /*
  * Huffman tree functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -119,10 +119,10 @@ int libewf_huffman_tree_initialize(
 
 		return( -1 );
 	}
-	array_size = sizeof( int ) * number_of_symbols;
+	array_size = sizeof( uint16_t ) * number_of_symbols;
 
-	( *huffman_tree )->symbols = (int *) memory_allocate(
-	                                      array_size );
+	( *huffman_tree )->symbols = (uint16_t *) memory_allocate(
+	                                           array_size );
 
 	if( ( *huffman_tree )->symbols == NULL )
 	{
@@ -256,11 +256,11 @@ int libewf_huffman_tree_build(
 	int *symbol_offsets   = NULL;
 	static char *function = "libewf_huffman_tree_build";
 	size_t array_size     = 0;
+	uint16_t symbol       = 0;
 	uint8_t bit_index     = 0;
 	uint8_t code_size     = 0;
 	int code_offset       = 0;
 	int left_value        = 0;
-	int symbol            = 0;
 
 	if( huffman_tree == NULL )
 	{
@@ -269,6 +269,17 @@ int libewf_huffman_tree_build(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid Huffman tree.",
+		 function );
+
+		return( -1 );
+	}
+	if( huffman_tree->maximum_code_size == 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid Huffman tree - maximum code size value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -284,7 +295,8 @@ int libewf_huffman_tree_build(
 
 		return( -1 );
 	}
-	if( number_of_code_sizes < 0 )
+	if( ( number_of_code_sizes < 0 )
+	 || ( number_of_code_sizes > (int) INT16_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -314,7 +326,7 @@ int libewf_huffman_tree_build(
 		goto on_error;
 	}
 	for( symbol = 0;
-	     symbol < number_of_code_sizes;
+	     symbol < (uint16_t) number_of_code_sizes;
 	     symbol++ )
 	{
 		code_size = code_sizes_array[ symbol ];
@@ -404,7 +416,7 @@ int libewf_huffman_tree_build(
 	/* Fill the symbols sorted by code size
 	 */
 	for( symbol = 0;
-	     symbol < number_of_code_sizes;
+	     symbol < (uint16_t) number_of_code_sizes;
 	     symbol++ )
 	{
 		code_size = code_sizes_array[ symbol ];
@@ -422,7 +434,7 @@ int libewf_huffman_tree_build(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-			 "%s: invalid symbol: %d code offset: %d value out of bounds.",
+			 "%s: invalid symbol: %" PRIu16 " code offset: %d value out of bounds.",
 			 function,
 			 symbol,
 			 code_offset );
@@ -453,14 +465,13 @@ on_error:
 int libewf_huffman_tree_get_symbol_from_bit_stream(
      libewf_huffman_tree_t *huffman_tree,
      libewf_bit_stream_t *bit_stream,
-     uint32_t *symbol,
+     uint16_t *symbol,
      libcerror_error_t **error )
 {
 	static char *function  = "libewf_huffman_tree_get_symbol_from_bit_stream";
-	uint32_t safe_symbol   = 0;
 	uint32_t value_32bit   = 0;
+	uint16_t safe_symbol   = 0;
 	uint8_t bit_index      = 0;
-	uint8_t number_of_bits = 0;
 	int code_size_count    = 0;
 	int first_huffman_code = 0;
 	int first_index        = 0;
@@ -500,44 +511,12 @@ int libewf_huffman_tree_get_symbol_from_bit_stream(
 
 		return( -1 );
 	}
-	/* Try to fill the bit buffer with the maximum number of bits
-	 */
-	while( bit_stream->bit_buffer_size < huffman_tree->maximum_code_size )
-	{
-		result = libewf_bit_stream_read(
-		          bit_stream,
-		          huffman_tree->maximum_code_size,
-		          error );
+/* TODO get maximum_code_size of bits into local bit buffer */
 
-		if( result == -1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_IO,
-			 LIBCERROR_IO_ERROR_READ_FAILED,
-			 "%s: unable to read bits.",
-			 function );
-
-			return( -1 );
-		}
-		else if( result == 0 )
-		{
-			break;
-		}
-	}
-	if( huffman_tree->maximum_code_size < bit_stream->bit_buffer_size )
-	{
-		number_of_bits = huffman_tree->maximum_code_size;
-	}
-	else
-	{
-		number_of_bits = bit_stream->bit_buffer_size;
-	}
 	for( bit_index = 1;
-	     bit_index <= number_of_bits;
+	     bit_index <= huffman_tree->maximum_code_size;
 	     bit_index++ )
 	{
-/* TODO get maximum_code_size of bits into local bit buffer */
 		if( libewf_bit_stream_get_value(
 		     bit_stream,
 		     1,

@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,17 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCNOTIFY_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCNOTIFY_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCNOTIFY_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCNOTIFY for local use of libcnotify
  */
 #if !defined( HAVE_LOCAL_LIBCNOTIFY )
 
 #include <libcnotify/extern.h>
 
-#define LIBCNOTIFY_EXTERN_VARIABLE	LIBCNOTIFY_EXTERN
-
 #else
 #define LIBCNOTIFY_EXTERN		/* extern */
-#define LIBCNOTIFY_EXTERN_VARIABLE	extern
+#define LIBCNOTIFY_EXTERN_VARIABLE	LIBCNOTIFY_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCNOTIFY ) */
 

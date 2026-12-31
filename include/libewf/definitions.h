@@ -1,7 +1,7 @@
 /*
  * Definitions for libewf
  *
- * Copyright (C) 2006-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,11 +24,11 @@
 
 #include <libewf/types.h>
 
-#define LIBEWF_VERSION						20201210
+#define LIBEWF_VERSION						20260924
 
 /* The version string
  */
-#define LIBEWF_VERSION_STRING					"20201210"
+#define LIBEWF_VERSION_STRING					"20260924"
 
 /* The access flags definitions
  * bit 1							set to 1 for read access
@@ -64,13 +64,13 @@ enum LIBEWF_FORMAT
 	LIBEWF_FORMAT_ENCASE6					= 0x06,
 	LIBEWF_FORMAT_ENCASE7					= 0x07,
 
-	LIBEWF_FORMAT_SMART					  = 0x0e,
-  LIBEWF_FORMAT_FTK_IMAGER		  = 0x0f,
+	LIBEWF_FORMAT_SMART					= 0x0e,
+	LIBEWF_FORMAT_FTK_IMAGER				= 0x0f,
 
 	LIBEWF_FORMAT_LOGICAL_ENCASE5				= 0x10,
 	LIBEWF_FORMAT_LOGICAL_ENCASE6				= 0x11,
 	LIBEWF_FORMAT_LOGICAL_ENCASE7				= 0x12,
-  LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1   = 0x13,
+	LIBEWF_FORMAT_LOGICAL_TABLEAU_TX1			= 0x13,
 
 	LIBEWF_FORMAT_LINEN5					= 0x25,
 	LIBEWF_FORMAT_LINEN6					= 0x26,
@@ -128,7 +128,6 @@ enum LIBEWF_COMPRESSION_LEVELS
  */
 enum LIBEWF_COMPRESSION_FLAGS
 {
-  LIBEWF_COMPRESS_FLAG_NONE                         = (uint8_t) 0x00,
 	LIBEWF_COMPRESS_FLAG_USE_EMPTY_BLOCK_COMPRESSION	= (uint8_t) 0x01,
 	LIBEWF_COMPRESS_FLAG_USE_PATTERN_FILL_COMPRESSION	= (uint8_t) 0x10,
 };
@@ -232,7 +231,7 @@ enum LIBEWF_FILE_ENTRY_FLAGS
 
 /* The (single) file entry name separator
  */
-#define LIBEWF_SEPARATOR					'\\'
+#define LIBEWF_SEPARATOR					'\x09'
 
 #endif /* !defined( _LIBEWF_DEFINITIONS_H ) */
 

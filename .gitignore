@@ -1,6 +1,6 @@
 # Files to ignore by git
 #
-# Version: 20200912
+# Version: 20260604
 
 # User-specific files
 *.suo
@@ -34,10 +34,13 @@
 *.swp
 *.Tpo
 *.trs
+*.whl
 /*.egg-info/
+__pycache__
 .deps
 .dirstamp
 .libs
+.tox
 INSTALL
 Makefile
 Makefile.bcc
@@ -111,6 +114,7 @@ bld/
 /m4/ltsugar.m4
 /m4/ltversion.m4
 /m4/nls.m4
+/m4/pkg.m4
 /m4/po.m4
 /m4/printf-posix.m4
 /m4/progtest.m4
@@ -144,7 +148,8 @@ bld/
 /dpkg/changelog
 /libewf.pc
 /libewf.spec
-/pyewf-python[23]/*.[ch]
+/pyproject.toml
+/ewf.net/ewf.net.rc
 /ewftools/*.exe
 /ewftools/ewfacquire
 /ewftools/ewfacquirestream
@@ -154,12 +159,19 @@ bld/
 /ewftools/ewfmount
 /ewftools/ewfrecover
 /ewftools/ewfverify
+/tests/*.dir
 /tests/*.exe
+/tests/*.log
+/tests/*.tmp
+/tests/atconfig
+/tests/atlocal
 /tests/ewf_test_access_control_entry
 /tests/ewf_test_analytical_data
 /tests/ewf_test_attribute
 /tests/ewf_test_bit_stream
+/tests/ewf_test_buffer_data_handle
 /tests/ewf_test_case_data
+/tests/ewf_test_case_data_section
 /tests/ewf_test_checksum
 /tests/ewf_test_chunk_data
 /tests/ewf_test_chunk_descriptor
@@ -171,6 +183,7 @@ bld/
 /tests/ewf_test_date_time_values
 /tests/ewf_test_deflate
 /tests/ewf_test_device_information
+/tests/ewf_test_device_information_section
 /tests/ewf_test_digest_section
 /tests/ewf_test_error
 /tests/ewf_test_error2_section
@@ -185,10 +198,12 @@ bld/
 /tests/ewf_test_huffman_tree
 /tests/ewf_test_io_handle
 /tests/ewf_test_lef_extended_attribute
+/tests/ewf_test_lef_extent
 /tests/ewf_test_lef_file_entry
 /tests/ewf_test_lef_permission
 /tests/ewf_test_lef_source
 /tests/ewf_test_lef_subject
+/tests/ewf_test_line_reader
 /tests/ewf_test_ltree_section
 /tests/ewf_test_md5_hash_section
 /tests/ewf_test_media_values
@@ -196,6 +211,7 @@ bld/
 /tests/ewf_test_permission_group
 /tests/ewf_test_read_io_handle
 /tests/ewf_test_restart_data
+/tests/ewf_test_section_data_handle
 /tests/ewf_test_section_descriptor
 /tests/ewf_test_sector_range
 /tests/ewf_test_sector_range_list
@@ -209,6 +225,7 @@ bld/
 /tests/ewf_test_source
 /tests/ewf_test_support
 /tests/ewf_test_table_section
+/tests/ewf_test_tools_bodyfile
 /tests/ewf_test_tools_byte_size_string
 /tests/ewf_test_tools_device_handle
 /tests/ewf_test_tools_digest_hash
@@ -217,17 +234,34 @@ bld/
 /tests/ewf_test_tools_imaging_handle
 /tests/ewf_test_tools_info_handle
 /tests/ewf_test_tools_log_handle
+/tests/ewf_test_tools_mount_path_string
 /tests/ewf_test_tools_output
+/tests/ewf_test_tools_path_string
 /tests/ewf_test_tools_platform
 /tests/ewf_test_tools_signal
 /tests/ewf_test_tools_storage_media_buffer
 /tests/ewf_test_tools_system_string
 /tests/ewf_test_tools_verification_handle
 /tests/ewf_test_truncate
+/tests/ewf_test_value_reader
 /tests/ewf_test_value_table
 /tests/ewf_test_volume_section
 /tests/ewf_test_write
 /tests/ewf_test_write_chunk
 /tests/ewf_test_write_io_handle
 /tests/input
+/tests/notify_stream.log
+/tests/package.m4
+/tests/test_inputs_*.at
+/tests/test_glob
+/tests/test_library
+/tests/test_library_write
+/tests/test_manpages
+/tests/test_python_module
+/tests/test_tools
+/tests/test_tools_write
 /tests/tmp*
+
+/.vcpkg_installed/
+/dotnet/**/bin/
+/dotnet/**/obj/

@@ -64,12 +64,12 @@
     <_ProjectFileVersion>16.0.30623.7</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='VSDebug|Win32'">
-    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
@@ -165,6 +165,24 @@
     <ClCompile Include="..\..\libuna\libuna_codepage_iso_8859_9.c" />
     <ClCompile Include="..\..\libuna\libuna_codepage_koi8_r.c" />
     <ClCompile Include="..\..\libuna\libuna_codepage_koi8_u.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_arabic.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_celtic.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_centraleurroman.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_croatian.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_cyrillic.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_dingbats.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_farsi.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_gaelic.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_greek.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_icelandic.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_inuit.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_roman.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_romanian.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_russian.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_symbol.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_thai.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_turkish.c" />
+    <ClCompile Include="..\..\libuna\libuna_codepage_mac_ukrainian.c" />
     <ClCompile Include="..\..\libuna\libuna_codepage_windows_1250.c" />
     <ClCompile Include="..\..\libuna\libuna_codepage_windows_1251.c" />
     <ClCompile Include="..\..\libuna\libuna_codepage_windows_1252.c" />
@@ -212,6 +230,24 @@
     <ClInclude Include="..\..\libuna\libuna_codepage_iso_8859_9.h" />
     <ClInclude Include="..\..\libuna\libuna_codepage_koi8_r.h" />
     <ClInclude Include="..\..\libuna\libuna_codepage_koi8_u.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_arabic.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_celtic.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_centraleurroman.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_croatian.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_cyrillic.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_dingbats.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_farsi.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_gaelic.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_greek.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_icelandic.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_inuit.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_roman.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_romanian.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_russian.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_symbol.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_thai.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_turkish.h" />
+    <ClInclude Include="..\..\libuna\libuna_codepage_mac_ukrainian.h" />
     <ClInclude Include="..\..\libuna\libuna_codepage_windows_1250.h" />
     <ClInclude Include="..\..\libuna\libuna_codepage_windows_1251.h" />
     <ClInclude Include="..\..\libuna\libuna_codepage_windows_1252.h" />

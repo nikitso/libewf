@@ -1,7 +1,7 @@
 /*
  * Tree functions
  *
- * Copyright (C) 2006-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -81,6 +81,13 @@ int libcdata_tree_node_initialize(
 LIBCDATA_EXTERN \
 int libcdata_tree_node_free(
      libcdata_tree_node_t **node,
+     int (*value_free_function)(
+            intptr_t **value,
+            libcerror_error_t **error ),
+     libcerror_error_t **error );
+
+int libcdata_internal_tree_node_free(
+     libcdata_internal_tree_node_t **internal_node,
      int (*value_free_function)(
             intptr_t **value,
             libcerror_error_t **error ),

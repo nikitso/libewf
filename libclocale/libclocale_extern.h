@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2010-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2010-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,17 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBCLOCALE_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBCLOCALE_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBCLOCALE_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBCLOCALE for local use of libclocale
  */
 #if !defined( HAVE_LOCAL_LIBCLOCALE )
 
 #include <libclocale/extern.h>
 
-#define LIBCLOCALE_EXTERN_VARIABLE	LIBCLOCALE_EXTERN
-
 #else
 #define LIBCLOCALE_EXTERN		/* extern */
-#define LIBCLOCALE_EXTERN_VARIABLE	extern
+#define LIBCLOCALE_EXTERN_VARIABLE	LIBCLOCALE_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBCLOCALE ) */
 

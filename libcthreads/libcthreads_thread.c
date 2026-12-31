@@ -1,7 +1,7 @@
 /*
  * Thread functions
  *
- * Copyright (C) 2012-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2012-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -25,7 +25,7 @@
 
 #include <errno.h>
 
-#if defined( WINAPI ) && ( WINVER >= 0x0602 )
+#if defined( _MSC_VER ) && defined( WINAPI ) && ( WINVER >= 0x0602 )
 #include <Processthreadsapi.h>
 #include <Synchapi.h>
 #endif
@@ -100,9 +100,13 @@ void *libcthreads_thread_callback_function_helper(
 	}
 	pthread_exit(
 	 (void *) result );
+
+#if defined( __MINGW32__ )
+	return( NULL );
+#endif
 }
 
-#endif
+#endif /* defined( WINAPI ) else defined( HAVE_PTHREAD_H ) */
 
 /* Creates a thread
  * Make sure the value thread is referencing, is set to NULL
@@ -264,7 +268,8 @@ int libcthreads_thread_create(
 
 			goto on_error;
 	}
-#endif
+#endif /* defined( WINAPI ) else defined( HAVE_PTHREAD_H ) */
+
 	*thread = (libcthreads_thread_t *) internal_thread;
 
 	return( 1 );
@@ -394,7 +399,8 @@ int libcthreads_thread_join(
 
 		thread_return_value = NULL;
 	}
-#endif
+#endif /* defined( WINAPI ) else defined( HAVE_PTHREAD_H ) */
+
 	memory_free(
 	 internal_thread );
 

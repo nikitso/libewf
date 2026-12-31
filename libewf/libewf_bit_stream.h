@@ -1,7 +1,7 @@
 /*
  * Bit-stream functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -31,6 +31,15 @@
 extern "C" {
 #endif
 
+/* The storage type
+ */
+enum LIBEWF_BIT_STREAM_STORAGE_TYPES
+{
+	LIBEWF_BIT_STREAM_STORAGE_TYPE_UNKNOWN		= 0x00,
+	LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_FRONT_TO_BACK	= 0x01,
+	LIBEWF_BIT_STREAM_STORAGE_TYPE_BYTE_BACK_TO_FRONT	= 0x02
+};
+
 typedef struct libewf_bit_stream libewf_bit_stream_t;
 
 struct libewf_bit_stream
@@ -47,11 +56,15 @@ struct libewf_bit_stream
 	 */
 	size_t byte_stream_offset;
 
+	/* The storage type
+	 */
+	uint8_t storage_type;
+
 	/* The bit buffer
 	 */
 	uint32_t bit_buffer;
 
-	/* The number of bits in the bit buffer
+	/* The number of bits remaining in the bit buffer
 	 */
 	uint8_t bit_buffer_size;
 };
@@ -60,15 +73,12 @@ int libewf_bit_stream_initialize(
      libewf_bit_stream_t **bit_stream,
      const uint8_t *byte_stream,
      size_t byte_stream_size,
+     size_t byte_stream_offset,
+     uint8_t storage_type,
      libcerror_error_t **error );
 
 int libewf_bit_stream_free(
      libewf_bit_stream_t **bit_stream,
-     libcerror_error_t **error );
-
-int libewf_bit_stream_read(
-     libewf_bit_stream_t *bit_stream,
-     uint8_t number_of_bits,
      libcerror_error_t **error );
 
 int libewf_bit_stream_get_value(

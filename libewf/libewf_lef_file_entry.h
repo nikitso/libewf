@@ -1,7 +1,7 @@
 /*
  * Logical Evidence File (LEF) file entry functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -26,6 +26,7 @@
 #include <types.h>
 
 #include "libewf_lef_extended_attribute.h"
+#include "libewf_lef_extent.h"
 #include "libewf_libcdata.h"
 #include "libewf_libcerror.h"
 #include "libewf_libfvalue.h"
@@ -51,21 +52,17 @@ struct libewf_lef_file_entry
 	 */
 	uint32_t flags;
 
-	/* The data offset
-	 */
-	off64_t data_offset;
-
-	/* The data size
-	 */
-	size64_t data_size;
-
 	/* The GUID string
 	 */
 	libewf_serialized_string_t *guid;
 
-	/* The name string
+	/* The name data
 	 */
-	libewf_serialized_string_t *name;
+	uint8_t *name_data;
+
+	/* The name data size
+	 */
+	size_t name_data_size;
 
 	/* The short name string
 	 */
@@ -136,6 +133,10 @@ struct libewf_lef_file_entry
 	 */
 	libewf_serialized_string_t *sha1_hash;
 
+	/* The extents array
+	 */
+	libcdata_array_t *extents;
+
 	/* The extended attributes array
 	 */
 	libcdata_array_t *extended_attributes;
@@ -194,16 +195,6 @@ int libewf_lef_file_entry_get_flags(
      uint32_t *flags,
      libcerror_error_t **error );
 
-int libewf_lef_file_entry_get_data_offset(
-     libewf_lef_file_entry_t *lef_file_entry,
-     off64_t *data_offset,
-     libcerror_error_t **error );
-
-int libewf_lef_file_entry_get_data_size(
-     libewf_lef_file_entry_t *lef_file_entry,
-     size64_t *data_size,
-     libcerror_error_t **error );
-
 int libewf_lef_file_entry_get_logical_offset(
      libewf_lef_file_entry_t *lef_file_entry,
      off64_t *logical_offset,
@@ -252,6 +243,12 @@ int libewf_lef_file_entry_get_utf8_name(
      size_t utf8_string_size,
      libcerror_error_t **error );
 
+int libewf_lef_file_entry_compare_name_with_utf8_string(
+     libewf_lef_file_entry_t *lef_file_entry,
+     const uint8_t *utf8_string,
+     size_t utf8_string_length,
+     libcerror_error_t **error );
+
 int libewf_lef_file_entry_get_utf16_name_size(
      libewf_lef_file_entry_t *lef_file_entry,
      size_t *utf16_string_size,
@@ -261,6 +258,12 @@ int libewf_lef_file_entry_get_utf16_name(
      libewf_lef_file_entry_t *lef_file_entry,
      uint16_t *utf16_string,
      size_t utf16_string_size,
+     libcerror_error_t **error );
+
+int libewf_lef_file_entry_compare_name_with_utf16_string(
+     libewf_lef_file_entry_t *lef_file_entry,
+     const uint16_t *utf16_string,
+     size_t utf16_string_length,
      libcerror_error_t **error );
 
 int libewf_lef_file_entry_get_utf8_short_name_size(
@@ -352,6 +355,17 @@ int libewf_lef_file_entry_get_utf16_hash_value_sha1(
      libewf_lef_file_entry_t *lef_file_entry,
      uint16_t *utf16_string,
      size_t utf16_string_size,
+     libcerror_error_t **error );
+
+int libewf_lef_file_entry_get_number_of_extents(
+     libewf_lef_file_entry_t *lef_file_entry,
+     int *number_of_extents,
+     libcerror_error_t **error );
+
+int libewf_lef_file_entry_get_extent_by_index(
+     libewf_lef_file_entry_t *lef_file_entry,
+     int extent_index,
+     libewf_lef_extent_t **lef_extent,
      libcerror_error_t **error );
 
 int libewf_lef_file_entry_get_number_of_extended_attributes(

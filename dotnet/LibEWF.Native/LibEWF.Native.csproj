@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Company>@Company@</Company>
+    <Copyright>@Copyright@</Copyright>
+    <Authors>@Company@</Authors>
+    <Version>9999.8888.7777</Version>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootFolder>$(MSBuildThisFileDirectory)..\..\</RootFolder>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Description>libewf.dll for Windows x64 and x86: reads and writes Expert Witness Compression Format (EWF) images. Contains the header files and the import libraries for C++ projects.</Description>
+    <PackageTags>ewf e01 forensics native</PackageTags>
+    <PackageProjectUrl>https://github.com/nikitso/libewf</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nikitso/libewf.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- The package has no assemblies: neither the empty one of this project nor a dependency on .NET Standard is needed -->
+    <IncludeBuildOutput>False</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>True</SuppressDependenciesWhenPacking>
+    <!-- NU5100: the DLL is not an assembly to reference. NU5118: one of the platforms would be missing in the package. -->
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);NU5118</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- build.ps1 builds these files -->
+  <ItemGroup>
+    <NativeFile Include="$(RootFolder)Release\x64\libewf.dll;$(RootFolder)Release\x64\libewf.pdb" PackagePath="tools\win-x64\" />
+    <NativeFile Include="$(RootFolder)Release\x86\libewf.dll;$(RootFolder)Release\x86\libewf.pdb" PackagePath="tools\win-x86\" />
+    <NativeFile Include="$(RootFolder)Release\x64\libewf.lib" PackagePath="build\native\lib\x64\" />
+    <NativeFile Include="$(RootFolder)Release\x86\libewf.lib" PackagePath="build\native\lib\x86\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PackagePath comes with the items -->
+    <None Include="@(NativeFile)" Pack="True" Visible="False" />
+    <None Include="$(RootFolder)include\libewf.h" Pack="True" PackagePath="build\native\include\" Visible="False" />
+    <None Include="$(RootFolder)include\libewf\*.h" Pack="True" PackagePath="build\native\include\libewf\" Visible="False" />
+    <None Include="build\LibEWF.Native.targets" Pack="True" PackagePath="build\" />
+    <None Include="build\native\LibEWF.Native.targets" Pack="True" PackagePath="build\native\" />
+    <None Include="$(RootFolder)COPYING;$(RootFolder)COPYING.LESSER" Pack="True" PackagePath="licenses\libewf\" Visible="False" />
+    <None Include="licenses\**" Pack="True" PackagePath="licenses\" />
+    <None Include="..\README.md" Pack="True" PackagePath="\" />
+  </ItemGroup>
+
+  <Target Name="CheckNativeFiles" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('%(NativeFile.FullPath)')" Text="%(NativeFile.FullPath) is missing, run dotnet\build.ps1" />
+  </Target>
+
+</Project>

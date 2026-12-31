@@ -1,7 +1,7 @@
 /*
  * The internal extern definition
  *
- * Copyright (C) 2008-2020, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2008-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,21 +24,28 @@
 
 #include <common.h>
 
+#if !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute )
+#if __has_attribute( visibility )
+#define LIBUNA_INTERNAL	__attribute__((visibility("hidden"))) extern
+
+#else
+#define LIBUNA_INTERNAL	extern
+
+#endif /* __has_attribute( visibility ) */
+#else
+#define LIBUNA_INTERNAL	extern
+
+#endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
+
 /* Define HAVE_LOCAL_LIBUNA for local use of libuna
  */
 #if !defined( HAVE_LOCAL_LIBUNA )
 
 #include <libuna/extern.h>
 
-#if defined( __CYGWIN__ ) || defined( __MINGW32__ )
-#define LIBUNA_EXTERN_VARIABLE	extern
-#else
-#define LIBUNA_EXTERN_VARIABLE	LIBUNA_EXTERN
-#endif
-
 #else
 #define LIBUNA_EXTERN		/* extern */
-#define LIBUNA_EXTERN_VARIABLE	extern
+#define LIBUNA_EXTERN_VARIABLE	LIBUNA_INTERNAL
 
 #endif /* !defined( HAVE_LOCAL_LIBUNA ) */
 

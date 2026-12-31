@@ -1,7 +1,7 @@
 /*
  * Date and time functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -23,14 +23,11 @@
 #include <memory.h>
 #include <types.h>
 
-#if defined( TIME_WITH_SYS_TIME )
+#if defined( HAVE_SYS_TIME_H )
 #include <sys/time.h>
-#include <time.h>
-#elif defined( HAVE_SYS_TIME_H )
-#include <sys/time.h>
-#else
-#include <time.h>
 #endif
+
+#include <time.h>
 
 #include "libewf_date_time.h"
 #include "libewf_libcerror.h"
@@ -42,7 +39,7 @@ int libewf_date_time_localtime(
      struct tm *time_elements,
      libcerror_error_t **error )
 {
-#if ( defined( HAVE_LOCALTIME ) && !defined( HAVE_LOCALTIME_R ) ) || ( defined( WINAPI ) && !defined( _MSC_VER ) )
+#if !defined( _MSC_VER ) && !defined( HAVE_LOCALTIME_R ) && ( defined( HAVE_LOCALTIME ) || defined( WINAPI ) )
 	struct tm *static_time_elements = NULL;
 #endif
 	static char *function           = "libewf_date_time_localtime";
