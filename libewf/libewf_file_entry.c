@@ -1,7 +1,7 @@
 /*
  * File entry functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -26,8 +26,10 @@
 #include "libewf_access_control_entry.h"
 #include "libewf_attribute.h"
 #include "libewf_definitions.h"
+#include "libewf_extent.h"
 #include "libewf_file_entry.h"
 #include "libewf_handle.h"
+#include "libewf_lef_extent.h"
 #include "libewf_lef_file_entry.h"
 #include "libewf_lef_source.h"
 #include "libewf_libcdata.h"
@@ -52,6 +54,7 @@ int libewf_file_entry_initialize(
 {
 	libewf_internal_file_entry_t *internal_file_entry = NULL;
 	static char *function                             = "libewf_file_entry_initialize";
+	int number_of_permission_groups                   = 0;
 	int permission_group_index                        = 0;
 	int source_identifier                             = 0;
 
@@ -149,13 +152,38 @@ int libewf_file_entry_initialize(
 	}
 	if( permission_group_index >= 0 )
 	{
-		if( libewf_single_files_get_permission_group_by_index(
+		if( libewf_single_files_get_number_of_permission_groups(
 		     single_files,
-		     permission_group_index,
-		     &( internal_file_entry->permission_group ),
+		     &number_of_permission_groups,
 		     error ) != 1 )
 		{
-			// PERM category is optional
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve nubmer of permission groups.",
+			 function );
+
+			goto on_error;
+		}
+		if( permission_group_index < number_of_permission_groups )
+		{
+			if( libewf_single_files_get_permission_group_by_index(
+			     single_files,
+			     permission_group_index,
+			     &( internal_file_entry->permission_group ),
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve permission group: %d.",
+				 function,
+				 permission_group_index );
+
+				goto on_error;
+			}
 		}
 	}
 	if( libewf_lef_file_entry_get_source_identifier(
@@ -180,7 +208,15 @@ int libewf_file_entry_initialize(
 		     &( internal_file_entry->lef_source ),
 		     error ) != 1 )
 		{
-			// SRCE category is optional
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve source: %d.",
+			 function,
+			 source_identifier );
+
+			goto on_error;
 		}
 	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
@@ -490,7 +526,9 @@ int libewf_file_entry_get_media_data_offset(
      libcerror_error_t **error )
 {
 	libewf_internal_file_entry_t *internal_file_entry = NULL;
+	libewf_lef_extent_t *lef_extent                   = NULL;
 	static char *function                             = "libewf_file_entry_get_media_data_offset";
+	int number_of_extents                             = 0;
 	int result                                        = 1;
 
 	if( file_entry == NULL )
@@ -506,6 +544,17 @@ int libewf_file_entry_get_media_data_offset(
 	}
 	internal_file_entry = (libewf_internal_file_entry_t *) file_entry;
 
+	if( media_data_offset == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid media data offset.",
+		 function );
+
+		return( -1 );
+	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_file_entry->read_write_lock,
@@ -521,19 +570,63 @@ int libewf_file_entry_get_media_data_offset(
 		return( -1 );
 	}
 #endif
-	if( libewf_lef_file_entry_get_data_offset(
+	if( libewf_lef_file_entry_get_number_of_extents(
 	     internal_file_entry->lef_file_entry,
-	     media_data_offset,
+	     &number_of_extents,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve data offset.",
+		 "%s: unable to retrieve number of extents.",
 		 function );
 
 		result = -1;
+	}
+	if( number_of_extents > 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: more than 1 extents not supported.",
+		 function );
+
+		result = -1;
+	}
+	else if( number_of_extents == 1 )
+	{
+		if( libewf_lef_file_entry_get_extent_by_index(
+		     internal_file_entry->lef_file_entry,
+		     0,
+		     &lef_extent,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve extent: 0.",
+			 function );
+
+			result = -1;
+		}
+		else if( lef_extent == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: missing extent: 0.",
+			 function );
+
+			result = -1;
+		}
+		else
+		{
+			*media_data_offset = lef_extent->data_offset;
+		}
 	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
@@ -562,7 +655,9 @@ int libewf_file_entry_get_media_data_size(
      libcerror_error_t **error )
 {
 	libewf_internal_file_entry_t *internal_file_entry = NULL;
+	libewf_lef_extent_t *lef_extent                   = NULL;
 	static char *function                             = "libewf_file_entry_get_media_data_size";
+	int number_of_extents                             = 0;
 	int result                                        = 1;
 
 	if( file_entry == NULL )
@@ -578,6 +673,17 @@ int libewf_file_entry_get_media_data_size(
 	}
 	internal_file_entry = (libewf_internal_file_entry_t *) file_entry;
 
+	if( media_data_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid media data size.",
+		 function );
+
+		return( -1 );
+	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_file_entry->read_write_lock,
@@ -593,19 +699,63 @@ int libewf_file_entry_get_media_data_size(
 		return( -1 );
 	}
 #endif
-	if( libewf_lef_file_entry_get_data_size(
+	if( libewf_lef_file_entry_get_number_of_extents(
 	     internal_file_entry->lef_file_entry,
-	     media_data_size,
+	     &number_of_extents,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve data size.",
+		 "%s: unable to retrieve number of extents.",
 		 function );
 
 		result = -1;
+	}
+	if( number_of_extents > 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: more than 1 extents not supported.",
+		 function );
+
+		result = -1;
+	}
+	else if( number_of_extents == 1 )
+	{
+		if( libewf_lef_file_entry_get_extent_by_index(
+		     internal_file_entry->lef_file_entry,
+		     0,
+		     &lef_extent,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve extent: 0.",
+			 function );
+
+			result = -1;
+		}
+		else if( lef_extent == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: missing extent: 0.",
+			 function );
+
+			result = -1;
+		}
+		else
+		{
+			*media_data_size = lef_extent->data_size;
+		}
 	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
@@ -698,6 +848,7 @@ int libewf_file_entry_get_duplicate_media_data_offset(
 }
 
 /* Retrieves the size of the UTF-8 encoded name
+ * This function uses UTF-8 RFC 2279 (or 6-byte UTF-8) to support characters outside Unicode
  * The returned size includes the end of string character
  * Returns 1 if successful or -1 on error
  */
@@ -771,6 +922,7 @@ int libewf_file_entry_get_utf8_name_size(
 }
 
 /* Retrieves the UTF-8 encoded name
+ * This function uses UTF-8 RFC 2279 (or 6-byte UTF-8) to support characters outside Unicode
  * The size should include the end of string character
  * Returns 1 if successful or -1 on error
  */
@@ -846,6 +998,7 @@ int libewf_file_entry_get_utf8_name(
 }
 
 /* Retrieves the size of the UTF-16 encoded name
+ * This function uses UCS-2 (with surrogates) to support characters outside Unicode
  * The returned size includes the end of string character
  * Returns 1 if successful or -1 on error
  */
@@ -919,6 +1072,7 @@ int libewf_file_entry_get_utf16_name_size(
 }
 
 /* Retrieves the UTF-16 encoded name
+ * This function uses UCS-2 (with surrogates) to support characters outside Unicode
  * The size should include the end of string character
  * Returns 1 if successful or -1 on error
  */
@@ -2055,14 +2209,16 @@ ssize_t libewf_internal_file_entry_read_buffer(
          size_t buffer_size,
          libcerror_error_t **error )
 {
-	static char *function         = "libewf_internal_file_entry_read_buffer";
-	size64_t data_size            = 0;
-	size64_t size                 = 0;
-	size_t read_size              = 0;
-	ssize_t read_count            = 0;
-	off64_t data_offset           = 0;
-	off64_t duplicate_data_offset = 0;
-	uint32_t flags                = 0;
+	libewf_lef_extent_t *lef_extent = NULL;
+	static char *function           = "libewf_internal_file_entry_read_buffer";
+	size64_t data_size              = 0;
+	size64_t size                   = 0;
+	size_t read_size                = 0;
+	ssize_t read_count              = 0;
+	off64_t data_offset             = 0;
+	off64_t duplicate_data_offset   = 0;
+	uint32_t flags                  = 0;
+	int number_of_extents           = 0;
 
 	if( internal_file_entry == NULL )
 	{
@@ -2122,33 +2278,61 @@ ssize_t libewf_internal_file_entry_read_buffer(
 
 		return( -1 );
 	}
-	if( libewf_lef_file_entry_get_data_offset(
-	     lef_file_entry,
-	     &data_offset,
+	if( libewf_lef_file_entry_get_number_of_extents(
+	     internal_file_entry->lef_file_entry,
+	     &number_of_extents,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve data offset.",
+		 "%s: unable to retrieve number of extents.",
 		 function );
 
 		return( -1 );
 	}
-	if( libewf_lef_file_entry_get_data_size(
-	     lef_file_entry,
-	     &data_size,
-	     error ) != 1 )
+	if( number_of_extents > 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve data size.",
+		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
+		 "%s: more than 1 extents not supported.",
 		 function );
 
 		return( -1 );
+	}
+	else if( number_of_extents == 1 )
+	{
+		if( libewf_lef_file_entry_get_extent_by_index(
+		     internal_file_entry->lef_file_entry,
+		     0,
+		     &lef_extent,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve extent: 0.",
+			 function );
+
+			return( -1 );
+		}
+		if( lef_extent == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: missing extent: 0.",
+			 function );
+
+			return( -1 );
+		}
+		data_offset = lef_extent->data_offset;
+		data_size   = lef_extent->data_size;
 	}
 	if( libewf_lef_file_entry_get_flags(
 	     lef_file_entry,
@@ -2505,11 +2689,11 @@ off64_t libewf_internal_file_entry_seek_offset(
 		return( -1 );
 	}
 	if( whence == SEEK_CUR )
-	{	
+	{
 		offset += internal_file_entry->offset;
 	}
 	else if( whence == SEEK_END )
-	{	
+	{
 		offset += (off64_t) size;
 	}
 #if defined( HAVE_DEBUG_OUTPUT )
@@ -2991,7 +3175,8 @@ int libewf_file_entry_get_sub_file_entry_by_utf8_name(
 }
 
 /* Retrieves the sub file entry for the specific UTF-8 encoded path
- * The path separator is the \ character
+ * This function uses UTF-8 RFC 2279 (or 6-byte UTF-8) to support characters outside Unicode
+ * The path separator is defined by LIBEWF_SEPARATOR
  * Returns 1 if successful, 0 if no such file entry or -1 on error
  */
 int libewf_file_entry_get_sub_file_entry_by_utf8_path(
@@ -3321,7 +3506,8 @@ int libewf_file_entry_get_sub_file_entry_by_utf16_name(
 }
 
 /* Retrieves the sub file entry for the specific UTF-16 encoded path
- * The path separator is the \ character
+ * This function uses UCS-2 (with surrogates) to support characters outside Unicode
+ * The path separator is defined by LIBEWF_SEPARATOR
  * Returns 1 if successful, 0 if no such file entry or -1 on error
  */
 int libewf_file_entry_get_sub_file_entry_by_utf16_path(
@@ -3528,6 +3714,205 @@ on_error:
 	return( -1 );
 }
 
+/* Retrieves the number of extents
+ * Returns 1 if successful or -1 on error
+ */
+int libewf_file_entry_get_number_of_extents(
+     libewf_file_entry_t *file_entry,
+     int *number_of_extents,
+     libcerror_error_t **error )
+{
+	libewf_internal_file_entry_t *internal_file_entry = NULL;
+	static char *function                             = "libewf_file_entry_get_number_of_extents";
+	int result                                        = 1;
+
+	if( file_entry == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid file entry.",
+		 function );
+
+		return( -1 );
+	}
+	internal_file_entry = (libewf_internal_file_entry_t *) file_entry;
+
+	if( number_of_extents == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid number of extents.",
+		 function );
+
+		return( -1 );
+	}
+#if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
+	if( libcthreads_read_write_lock_grab_for_read(
+	     internal_file_entry->read_write_lock,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to grab read/write lock for reading.",
+		 function );
+
+		return( -1 );
+	}
+#endif
+	if( libewf_lef_file_entry_get_number_of_extents(
+	     internal_file_entry->lef_file_entry,
+	     number_of_extents,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "%s: unable to retrieve number of extents.",
+		 function );
+
+		result = -1;
+	}
+#if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
+	if( libcthreads_read_write_lock_release_for_read(
+	     internal_file_entry->read_write_lock,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to release read/write lock for reading.",
+		 function );
+
+		return( -1 );
+	}
+#endif
+	return( result );
+}
+
+/* Retrieves the extent for the specific index
+ * Returns 1 if successful or -1 on error
+ */
+int libewf_file_entry_get_extent(
+     libewf_file_entry_t *file_entry,
+     int extent_index,
+     libewf_extent_t **extent,
+     libcerror_error_t **error )
+{
+	libewf_internal_file_entry_t *internal_file_entry = NULL;
+	libewf_lef_extent_t *lef_extent                   = NULL;
+	static char *function                             = "libewf_file_entry_get_extent";
+	int result                                        = 1;
+
+	if( file_entry == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid file entry.",
+		 function );
+
+		return( -1 );
+	}
+	internal_file_entry = (libewf_internal_file_entry_t *) file_entry;
+
+	if( extent == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid extent.",
+		 function );
+
+		return( -1 );
+	}
+	if( *extent != NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
+		 "%s: extent already set.",
+		 function );
+
+		return( -1 );
+	}
+#if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
+	if( libcthreads_read_write_lock_grab_for_read(
+	     internal_file_entry->read_write_lock,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to grab read/write lock for reading.",
+		 function );
+
+		return( -1 );
+	}
+#endif
+	if( libewf_lef_file_entry_get_extent_by_index(
+	     internal_file_entry->lef_file_entry,
+	     extent_index,
+	     &lef_extent,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "%s: unable to retrieve extent: %d.",
+		 function,
+		 extent_index );
+
+		result = -1;
+	}
+	else
+	{
+		if( libewf_extent_initialize(
+		     extent,
+		     lef_extent,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to initialize extent: %d.",
+			 function,
+			 extent_index );
+
+			result = -1;
+		}
+	}
+#if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
+	if( libcthreads_read_write_lock_release_for_read(
+	     internal_file_entry->read_write_lock,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to release read/write lock for reading.",
+		 function );
+
+		return( -1 );
+	}
+#endif
+	return( result );
+}
+
 /* Retrieves the number of attributes
  * Returns 1 if successful or -1 on error
  */
@@ -3691,20 +4076,23 @@ int libewf_file_entry_get_attribute(
 
 		result = -1;
 	}
-	else if( libewf_attribute_initialize(
-	          attribute,
-	          lef_extended_attribute,
-	          error ) != 1 )
+	else
 	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to initialize attribute: %d.",
-		 function,
-		 attribute_index );
+		if( libewf_attribute_initialize(
+		     attribute,
+		     lef_extended_attribute,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+			 "%s: unable to initialize attribute: %d.",
+			 function,
+			 attribute_index );
 
-		result = -1;
+			result = -1;
+		}
 	}
 #if defined( HAVE_LIBEWF_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(

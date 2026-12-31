@@ -1,7 +1,7 @@
 /*
  * Library handle type test program
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -30,14 +30,11 @@
 #include <stdlib.h>
 #endif
 
-#if defined( TIME_WITH_SYS_TIME )
+#if defined( HAVE_SYS_TIME_H )
 #include <sys/time.h>
-#include <time.h>
-#elif defined( HAVE_SYS_TIME_H )
-#include <sys/time.h>
-#else
-#include <time.h>
 #endif
+
+#include <time.h>
 
 #include "ewf_test_functions.h"
 #include "ewf_test_getopt.h"
@@ -2005,7 +2002,7 @@ int ewf_test_handle_read_buffer(
 	libcerror_error_free(
 	 &error );
 
-#if defined( HAVE_EWF_TEST_RWLOCK )
+#if defined( HAVE_EWF_TEST_RWLOCK_HOOK )
 
 	/* Test libewf_handle_read_buffer with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
 	 */
@@ -2063,7 +2060,7 @@ int ewf_test_handle_read_buffer(
 		libcerror_error_free(
 		 &error );
 	}
-#endif /* defined( HAVE_EWF_TEST_RWLOCK ) */
+#endif /* defined( HAVE_EWF_TEST_RWLOCK_HOOK ) */
 
 	return( 1 );
 
@@ -2329,7 +2326,7 @@ int ewf_test_handle_read_buffer_at_offset(
 	libcerror_error_free(
 	 &error );
 
-#if defined( HAVE_EWF_TEST_RWLOCK )
+#if defined( HAVE_EWF_TEST_RWLOCK_HOOK )
 
 	/* Test libewf_handle_read_buffer_at_offset with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
 	 */
@@ -2389,7 +2386,7 @@ int ewf_test_handle_read_buffer_at_offset(
 		libcerror_error_free(
 		 &error );
 	}
-#endif /* defined( HAVE_EWF_TEST_RWLOCK ) */
+#endif /* defined( HAVE_EWF_TEST_RWLOCK_HOOK ) */
 
 	return( 1 );
 
@@ -2668,7 +2665,7 @@ int ewf_test_handle_seek_offset(
 	libcerror_error_free(
 	 &error );
 
-#if defined( HAVE_EWF_TEST_RWLOCK )
+#if defined( HAVE_EWF_TEST_RWLOCK_HOOK )
 
 	/* Test libewf_handle_seek_offset with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
 	 */
@@ -2726,7 +2723,7 @@ int ewf_test_handle_seek_offset(
 		libcerror_error_free(
 		 &error );
 	}
-#endif /* defined( HAVE_EWF_TEST_RWLOCK ) */
+#endif /* defined( HAVE_EWF_TEST_RWLOCK_HOOK ) */
 
 	return( 1 );
 

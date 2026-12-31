@@ -18,9 +18,8 @@ The EWF format was succeeded by the Expert Witness Compression Format version 2
 in EnCase 7 (EWF2-Ex01 and EWF2-Lx01). EnCase 7 also uses a different version
 of EWF-L01 then its predecessors.
 
-This document is intended as a working document for the EWF specification.
-Which should allow existing Open Source forensic tooling to be able to process
-this file type.
+This document is intended as a working document of the data format specification
+for the libewf project.
 
 [preface]
 == Document information
@@ -37,7 +36,7 @@ this file type.
 == License
 
 ....
-Copyright (C) 2006-2020, Joachim Metz <joachim.metz@gmail.com>.
+Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>.
 Permission is granted to copy, distribute and/or modify this document under the
 terms of the GNU Free Documentation License, Version 1.3 or any later version
 published by the Free Software Foundation; with no Invariant Sections, no
@@ -88,8 +87,7 @@ in the section entitled "GNU Free Documentation License".
 | 0.0.35 | J.B. Metz | December 2006 | Corrected misinterpretation of original specifications, regarding additional table sections.
 | 0.0.36 | J.B. Metz | January 2007 | Added information about EnCase 6.
 | 0.0.37 | J.B. Metz | January 2007 | Added information about linen 6.
-| 0.0.38 | J.B. Metz | January 2007 | Added information about EnCase6/linen6 header. +
-Adjustments regarding media type and media flags.
+| 0.0.38 | J.B. Metz | January 2007 | Added information about EnCase6/linen6 header and adjustments regarding media type and media flags.
 | 0.0.39 | J.B. Metz | January 2007 | Added information about header values.
 | 0.0.40 | J.B. Metz | January 2007 | Added information about EWF-X
 | 0.0.41 | J.B. Metz | August 2007 | Added information about EnCase 6.7 >2Gb segment file support.
@@ -108,18 +106,12 @@ Adjustments regarding media type and media flags.
 | 0.0.54 | J.B. Metz | December 2009 +
 January 2010 | Added information about ltree section.
 | 0.0.55 | J.B. Metz | January 2010 | Update for linen 6.12 and later.
-| 0.0.56 | J.B. Metz | May 2010 | Corrected amount of into number of. +
-Email change
+| 0.0.56 | J.B. Metz | May 2010 | Corrected amount of into number of and email change
 | 0.0.57 | J.B. Metz | September 2010 | Minor changes.
 | 0.0.58 | J.B. Metz | September 2010 | Changed CRC to checksum.
-| 0.0.59 | J.B. Metz | October 2010 | Additional session section information with thanks to M. Nohr +
-Updated some tables to the newer format. +
-Minor changes.
-| 0.0.60 | J.B. Metz | November 2010 | Minor changes and improvements with thanks to G. Voncken. +
-Updated some tables to the newer format.
-| 0.0.61 | J.B. Metz | December 2010 | License version update +
-Additional information about optical discs. +
-Additional information about AD encryption.
+| 0.0.59 | J.B. Metz | October 2010 | Additional session section information with thanks to M. Nohr, updated some tables to the newer format and minor changes.
+| 0.0.60 | J.B. Metz | November 2010 | Minor changes and improvements with thanks to G. Voncken and updated some tables to the newer format.
+| 0.0.61 | J.B. Metz | December 2010 | License version update, additional information about optical discs and AD encryption.
 | 0.0.62 | J.B. Metz | January 2011 | Minor changes
 | 0.0.63 | J.B. Metz | February 2011 | Additional audio tracks information with thanks to M. Nohr
 | 0.0.64 | J.B. Metz | May 2011 | Changes to FTK imager format
@@ -130,20 +122,22 @@ Additional information about AD encryption.
 | 0.0.69 | J.B. Metz | June 2012 | Added information about EnCase 6.19 and 7, EWF-E01 and EWF-L01 format. Email change; text clean up; some corrections and additions.
 | 0.0.70 | J.B. Metz | July 2012 | Changes to match EWF version 2 documentation.
 | 0.0.71 | J.B. Metz | July 2012 | Updates regarding ltree header.
-| 0.0.72 | J.B. Metz | July 2012 | Updates files created by Expert Witness 1.35 (for Windows). +
-Other small corrections.
+| 0.0.72 | J.B. Metz | July 2012 | Updates files created by Expert Witness 1.35 (for Windows) and other small corrections.
 | 0.0.73 | J.B. Metz | August 2012 | Updates regarding ltree header.
 | 0.0.74 | J.B. Metz | August 2012 | Updates regarding incomplete section and corruption scenarios with thanks to B. Johnson for pointing out the dual image scenario.
 | 0.0.75 | J.B. Metz | September 2012 | Additional information regarding L01 map entry.
 | 0.0.76 | J.B. Metz | January 2013 | Corrected some typos, thanks to A. Bridge for pointing these out.
 | 0.0.77 | J.B. Metz | March 2013 | Additional information regarding Logicube created E01 files with thanks to D. Kovar and Digital Assembly LLC.
-| 0.0.78 | J.B. Metz | March 2013 | Improved description of zlib compressed data format (RFC1950) and deflate compression (RFC1951). +
-Updated the information regarding Logicube products and the data section checksum behavior.
+| 0.0.78 | J.B. Metz | March 2013 | Improved description of zlib compressed data format (RFC1950) and deflate compression (RFC1951) and updated the information regarding Logicube products and the data section checksum behavior.
 | 0.0.79 | J.B. Metz | August 2015 | Switched to asciidoc format.
 | 0.0.80 | J.B. Metz | April 2016 | Updates regarding ltree.
 | 0.0.81 | Z. Travis | May 2017 | Details of AD encryption
 | 0.0.82 | J.B. Metz | December 2019 | Formatting changes and additional information regarding L01 files with thanks to K. Stone.
 | 0.0.83 | J.B. Metz | November 2020 | Additional information about corruption scenario.
+| 0.0.84 | J.B. Metz | July 2023 | Additional information about encoding and special characters in ltree names with thanks to J. Dua and P. Livingstone.
+| 0.0.85 | J.B. Metz | July 2023 | Additional information regarding ltree.
+| 0.0.86 | J.B. Metz | June 2026 | Additional information regarding ltree.
+| 0.0.87 | J.B. Metz | July 2026 | Additional information regarding ltree with thanks to Y. Turgeman.
 |===
 
 :numbered:
@@ -372,7 +366,7 @@ section types were found:
 * Sectors section
 * Table2 section
 * Data section
-* Errors2 section
+* Error2 section
 * Session section
 * Hash section
 * Digest section
@@ -1110,7 +1104,7 @@ In the next paragraphs the various versions of the volume section are described.
 
 The specification according to `[ASR02]`.
 
-The additional volume section data is 94 bytes of size and consists of:
+The volume section data is 94 bytes of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===
@@ -1131,7 +1125,7 @@ Contains 512 per default
 | 85 | 5 | | Signature (Reserved) +
 Contains the EWF file header signature
 | 90 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the volume section data.
 |===
 
 The chunk count is a 32-bit value this means it maximum of addressable chunks
@@ -1154,7 +1148,7 @@ In SMART the signature (reverse) value is the string "SMART" (0x53 0x4d 0x41
 
 The specification for FTK Imager, EnCase 1 to 7 and linen 5 to 7.
 
-The additional volume section data is 1052 bytes of size and consists of:
+The volume section data is 1052 bytes of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===
@@ -1189,7 +1183,7 @@ E.g. a value of 10 would refer to sector = number of sectors - 10
 (Introduced in EnCase 5) +
 See section: <<compression_level,Compression level>>
 | 53 | 3 | 0x00 | [yellow-background]*Unknown (empty values)* +
-these values seem to be part of the compression type
+these values seem to be part of the compression level
 | 56 | 4 | | The sector error granularity +
 Contains the error block size +
 (Introduced in EnCase 5)
@@ -1201,7 +1195,7 @@ Contains a GUID/UUID generated on the acquiry system probably used to uniquely i
 | 1043 | 5 | | Signature (Reserved) +
 Contains 0x00
 | 1048 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the volume section data.
 |===
 
 [yellow-background]*TODO a value that could be in the volume is the raid stripe size*
@@ -1456,7 +1450,7 @@ The table header is 24 bytes of size and consists of:
 [yellow-background]*Note that according to `[ASR02]` it contains 0x01*
 | 4 | 16 | 0x00 | Padding
 | 20 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the table header data.
 |===
 
 According to `[ASR02]` the table can hold 16375 entries if more entries are
@@ -1524,7 +1518,7 @@ The table header is 24 bytes of size and consists of:
 | 0 | 4 | | The number of entries
 | 4 | 16 | 0x00 | Padding
 | 20 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the table header data.
 |===
 
 The table can hold 16375 entries if more entries are required an additional table section should be created.
@@ -1606,7 +1600,7 @@ The sector table header is 24 bytes of size and consists of:
 | 0 | 4 | | The number of entries
 | 4 | 16 | 0x00 | Padding
 | 20 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the table header data.
 |===
 
 The table section can hold 16375 entries. A new table section should be created
@@ -1669,7 +1663,7 @@ The sector table header is 24 bytes of size and consists of:
 | 8 | 8 | | The table base offset
 | 16 | 4 | 0x00 | Padding
 | 20 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional volume section data.
+Adler-32 of all the previous data within the table header data.
 |===
 
 As of EnCase 6 the number of entries is no longer restricted to 16375 entries.
@@ -1794,7 +1788,7 @@ The ltree section consists of:
 
 ==== Ltree header
 
-The ltree header is 6 bytes of size and consists of:
+The ltree header is 48 bytes of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===
@@ -1809,8 +1803,21 @@ Adler-32 of all the data within the ltree header where the checksum value itself
 
 ==== Ltree data
 
-The ltree data string consists of an UTF-16 little-endian encoded string
-without the UTF-16 endian byte order mark.
+The ltree data string consists of an UTF-16 little-endian encoded string without
+byte order mark. The ltree data is not strict UTF-16 since it allows for unpaired
+surrogates, such as "U+d800" and "U+dc00".
+
+Other observed characteristics where the names in the ltree deviate from
+the original source:
+
+* [U+0001-U+0008] were converted to U+00ba
+* [U+0009, U+000a] were stripped
+* [U+000b, U+000c] were converted to U+0020
+* U+000d was converted to U+0002
+* U+00ba remained the same
+
+Note that this behavior could be related to Encase as well and might not be
+specific for EWF-L01.
 
 The ltree data string contains the following information:
 
@@ -1827,7 +1834,7 @@ See section: <<permissions_category3,Permissions category>>
 | ... | srce | Information about acquisition sources +
 See section: <<sources_category3,Sources category>>
 | ... | | (an empty line)
-|...22 | sub | Information about [yellow-background]*unknown* +
+| ... | sub | Information about [yellow-background]*unknown* +
 See section: <<subjects_category3,Subjects category>>
 | ... | | (an empty line)
 | ... | entry | Information about file entries +
@@ -1836,6 +1843,23 @@ See section: <<file_entries_category3,File entries category>>
 |===
 
 The end of line character(s) is a newline (0x0a).
+
+Note that the order of the sections is not fixed e.g. the following order has
+been observed in an Lx01 created by a TX1 and TX2:
+
+* entry
+* perm
+* rec
+* srce
+* sub
+
+There are interdependencies between sections such as the "pm" value in the
+"entries" section.
+
+Currently it is assumed all 5 categories are required and can only be defined
+once.
+
+Sometimes there is trailing data after the last category.
 
 ==== [[records_category3]]Records category
 
@@ -2257,8 +2281,9 @@ The 1st line of the file entry consists of the following 2 values:
 | Identifier number | Character in 29th line | Meaning
 | 1 | p | Is parent +
 1 => if the entry is a directory +
-(empty) => if the entry is a file
-| 2 | n | Name
+(empty) or 0 => if the entry is a file
+| 2 | n | Name +
+See section: <<file_entry_name,File entry name>> +
 | 3 | id | Identifier +
 Contains an integer identifying the file entry
 | 4 | opr | Flags +
@@ -2311,6 +2336,18 @@ The "ha" value (Hash) consist of a MD5 hash string when file entries are
 hashed. If the "ha" value contains "00000000000000000000000000000000" this
 means the MD5 hash is not set.
 
+[NOTE]
+A p value of 0 has been observed in an FTK imager generated L01 image.
+
+[NOTE]
+In a FEX Imager generated L01 image an empty pm value. Encase appears to
+interpret as a value of 0.
+
+[NOTE]
+In a FEX Imager generated L01 image a pm value that exceeded the number of
+permissions groups have been observed. Encase generated error messages while
+reading this image and did not show permissions for the file entry.
+
 ====== Ltree file entries
 
 The ltree entries of files and directories consist of entries starting with: 0
@@ -2361,7 +2398,8 @@ See section: <<short_name,Short name>> +
 | 15 | p | Is parent +
 1 => if the entry is a directory +
 (empty) => if the entry is a file
-| 16 | n | Name
+| 16 | n | Name +
+See section: <<file_entry_name,File entry name>> +
 | 17 | du | Duplicate data offset +
 Relative from the start of the media data
 | 18 | lo | Logical offset +
@@ -2401,6 +2439,19 @@ If the "ha" value contains "00000000000000000000000000000000" this means the
 MD5 hash is not set. The same applies for the "sha" value when it contains
 "0000000000000000000000000000000000000000" the SHA1 has is not set.
 
+====== [[file_entry_name]]File entry name
+
+A file entry name ("n" value):
+
+* can contain path segment separator characters like "\\" and "/"
+* uses the "MIDDLE DOT" Unicode character (U+00b7) as a (NTFS) alternative data stream (ADS) name seperator
+
+[NOTE]
+Note that a regular "MIDDLE DOT" Unicode character will be encoded in the same
+way so no real way to reliably tell the difference.
+
+An empty name has been observed to be represented as "NoName".
+
 ====== [[short_name]]Short name
 
 The short name ("snh") value contains 2 values:
@@ -2409,7 +2460,8 @@ The short name ("snh") value contains 2 values:
 |===
 | Value number | Value | Description
 | 1 | | The number of characters in the short name including the end-of-string character
-| 2 | | The short name string
+| 2 | | The short name string +
+The string does not include the end-of-string character
 |===
 
 For example: "13 FILE10~1.TXT"
@@ -2442,16 +2494,29 @@ The entries of files and directories:
 [cols="1,1,5",options="header"]
 |===
 | Value | Identifier | Description
+| 0x00000001 | | [yellow-background]*Unknown (Is read-only?)*
+| 0x00000002 | Hidden | Is hidden
+| 0x00000004 | System | Is system
+| 0x00000008 | Archive | Is archive
+| 0x00000010 | Sym Link | Is symbolic link, junction or reparse point
 | | |
-| 0x00000008 | | Archive
+| 0x00000080 | Deleted | Is deleted
 | | |
-| 0x00400000 | | [yellow-background]*Unknown (is file?)*
+| 0x00001000 | Hard Linked | Is hard link
+| 0x00002000 | Stream | Is stream
+| | |
+| 0x00100000 | Internal | Is internal (used in combination with 0x00000006?)
+| | |
+| 0x00200000 | Unallocated Clusters | [yellow-background]*Unknown*
+| 0x00400000 | | [yellow-background]*Unknown*
 | | |
 | 0x01000000 | | [yellow-background]*Unknown*
-| 0x02000000 | | [yellow-background]*Unknown*
+| 0x02000000 | Folder | Is folder
 | 0x04000000 | | Data is sparse +
 See remarks below.
 |===
+
+If 0x00002000 or 0x02000000 are not set the file entry is of type "File".
 
 If the sparse data flag is set:
 
@@ -2469,21 +2534,15 @@ stored.
 
 ===== [[binary_extents]]Binary extents value
 
-The binary extents value contains 3 values separated by a space:
+The binary extents value contains multiple values separated by a space, where:
 
-....
-Unknown Offset Size
-....
-
-Where:
-
-* unknown always is 1 ([yellow-background]*could this be the number of extents?*)
-* extent data offset, relative from the start of the media data
-* extent data size
+* the first value contains the number of extents
+* per extent
+** optional values that contains extent type such as S for sparse
+** values that contains extent data offset, relative from the start of the media data
+** values that contains extent data size
 
 The offset and size are specified in hexadecimal values.
-
-[yellow-background]*Note: Contains 1 value for the first single file entry.*
 
 ===== [[extended_attributes]]Extended attributes value
 
@@ -2717,7 +2776,7 @@ Some aspects of this section are:
 
 The digest section contains a MD5 and/or SHA1 hash of the data within the chunks.
 
-The additional digest section data is 80 byte of size and consists of:
+The digest section data is 80 byte of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===
@@ -2726,7 +2785,7 @@ The additional digest section data is 80 byte of size and consists of:
 | 16 | 20 | | SHA1 hash of the media data
 | 36 | 40 | 0x00 | Padding
 | 76 | 4 | | Checksum +
-Adler-32 of all the previous data within the additional digest section data.
+Adler-32 of all the previous data within the digest section data.
 |===
 
 === Hash section
@@ -2741,7 +2800,7 @@ aspects of this section are:
 
 The hash section contains a MD5 hash of the data within the chunks.
 
-The additional digest section data is 36 byte of size and consists of:
+The hash section data is 36 byte of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===

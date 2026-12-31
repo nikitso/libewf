@@ -1,7 +1,7 @@
 /*
  * Output functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -118,11 +118,9 @@ void ewftools_output_copyright_fprint(
 	{
 		return;
 	}
-	/* TRANSLATORS: This is a proper name.
-	 */
 	fprintf(
 	 stream,
-	 _( "Copyright (C) 2006-2021, %s.\n" ),
+	 _( "Copyright (C) 2006-2026, %s.\n" ),
 	 _( "Joachim Metz" ) );
 
 	fprintf(
@@ -130,14 +128,9 @@ void ewftools_output_copyright_fprint(
 	 _( "This is free software; see the source for copying conditions. There is NO\n"
 	    "warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n" ) );
 
-	/* TRANSLATORS: The placeholder indicates the bug-reporting address
-	 * for this package.  Please add _another line_ saying
-	 * "Report translation bugs to <...>\n" with the address for translation
-	 * bugs (typically your translation team's web or email address).
-	 */
 	fprintf(
 	 stream,
-	 _( "Report bugs to <%s>.\n" ),
+	 _( "Report issues via: %s\n" ),
 	 PACKAGE_BUGREPORT );
 }
 
@@ -238,11 +231,21 @@ void ewftools_output_version_detailed_fprint(
 	 LIBHMAC_VERSION_STRING );
 
 #if defined( HAVE_LIBCRYPTO )
+#if defined( SHLIB_VERSION_NUMBER )
 	fprintf(
 	 stream,
 	 " (libcrypto %s)",
 	 SHLIB_VERSION_NUMBER );
-#endif
+
+#elif defined( OPENSSL_VERSION_MAJOR ) && defined( OPENSSL_VERSION_MINOR )
+	fprintf(
+	 stream,
+	 " (libcrypto %d.%d)",
+	 OPENSSL_VERSION_MAJOR,
+	 OPENSSL_VERSION_MINOR );
+
+#endif /* defined( SHLIB_VERSION_NUMBER ) */
+#endif /* defined( HAVE_LIBCRYPTO ) */
 #endif /* defined( HAVE_LIBHMAC ) || defined( HAVE_LOCAL_LIBHMAC ) */
 
 #if defined( HAVE_LIBODRAW ) || defined( HAVE_LOCAL_LIBODRAW )
@@ -264,6 +267,12 @@ void ewftools_output_version_detailed_fprint(
 	 stream,
 	 ", libsmraw %s",
 	 LIBSMRAW_VERSION_STRING );
+#endif
+
+#if defined( HAVE_LIBRPCRT4 )
+	fprintf(
+	 stream,
+	 ", librpcrt4" );
 #endif
 
 #if defined( HAVE_LIBUUID )

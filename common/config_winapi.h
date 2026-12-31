@@ -1,7 +1,7 @@
 /*
  * Configuration file for WINAPI
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -36,7 +36,9 @@
 
 /* Define to the address where bug reports for this package should be sent.
  */
-#define PACKAGE_BUGREPORT		"joachim.metz@gmail.com"
+#if !defined( PACKAGE_BUGREPORT )
+#define PACKAGE_BUGREPORT "https://github.com/libyal/libewf/issues"
+#endif
 
 /* Define the size of the integer for WINAPI
  */
@@ -45,7 +47,10 @@
 #endif
 
 /* Define the size of size_t for WINAPI
+ * Do not define when pyconfig.h has been included via python.h
  */
+#if !defined( HAVE_PYCONFIG_H )
+
 #if !defined( SIZEOF_SIZE_T )
 #if __WORDSIZE == 64
 #define SIZEOF_SIZE_T			8
@@ -53,6 +58,8 @@
 #define SIZEOF_SIZE_T			4
 #endif
 #endif
+
+#endif /* !defined( HAVE_PYCONFIG_H ) */
 
 /* Define the size of the wide character for WINAPI
  */
@@ -82,6 +89,12 @@
  */
 #if !defined( HAVE_CONFIG_H ) && !defined( HAVE_MULTI_THREAD_SUPPORT )
 #define HAVE_MULTI_THREAD_SUPPORT	1
+#endif
+
+/* If not controlled by config.h enable write support
+ */
+#if !defined( HAVE_CONFIG_H ) && !defined( HAVE_WRITE_SUPPORT )
+#define HAVE_WRITE_SUPPORT		1
 #endif
 
 #endif /* defined( WINAPI ) */

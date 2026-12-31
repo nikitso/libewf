@@ -1,7 +1,7 @@
 /*
  * Date and time values functions
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -24,14 +24,11 @@
 #include <narrow_string.h>
 #include <types.h>
 
-#if defined( TIME_WITH_SYS_TIME )
+#if defined( HAVE_SYS_TIME_H )
 #include <sys/time.h>
-#include <time.h>
-#elif defined( HAVE_SYS_TIME_H )
-#include <sys/time.h>
-#else
-#include <time.h>
 #endif
+
+#include <time.h>
 
 #include "libewf_date_time.h"
 #include "libewf_date_time_values.h"
@@ -799,7 +796,7 @@ int libewf_utf8_string_day_of_week_copy_from_time_elements(
 		return( -1 );
 	}
 	string_index = *utf8_string_index;
-	
+
 	switch( time_elements->tm_wday )
 	{
 		case 0:

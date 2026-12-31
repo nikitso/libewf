@@ -1,7 +1,7 @@
 /*
  * Verification handle
  *
- * Copyright (C) 2006-2021, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2006-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -56,7 +56,6 @@
  */
 int verification_handle_initialize(
      verification_handle_t **verification_handle,
-     uint8_t calculate_md5,
      uint8_t use_data_chunk_functions,
      libcerror_error_t **error )
 {
@@ -130,41 +129,7 @@ int verification_handle_initialize(
 
 		goto on_error;
 	}
-#ifdef TODO
-	/* TODO: have application determine limit value and set to value - 4 */
-	if( libewf_handle_set_maximum_number_of_open_handles(
-	     ( *verification_handle )->input_handle,
-	     1000,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-		 "%s: unable to set maximum number of open handles.",
-		 function );
-
-		goto on_error;
-	}
-#endif
-	if( calculate_md5 != 0 )
-	{
-		( *verification_handle )->calculated_md5_hash_string = system_string_allocate(
-									33 );
-
-		if( ( *verification_handle )->calculated_md5_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-			 "%s: unable to create calculated MD5 digest hash string.",
-			 function );
-
-			goto on_error;
-		}
-	}
-	( *verification_handle )->stored_md5_hash_string = system_string_allocate(
+	( *verification_handle )->stored_md5_hash_string = narrow_string_allocate(
 							    33 );
 
 	if( ( *verification_handle )->stored_md5_hash_string == NULL )
@@ -178,7 +143,7 @@ int verification_handle_initialize(
 
 		goto on_error;
 	}
-	( *verification_handle )->stored_sha1_hash_string = system_string_allocate(
+	( *verification_handle )->stored_sha1_hash_string = narrow_string_allocate(
 							     41 );
 
 	if( ( *verification_handle )->stored_sha1_hash_string == NULL )
@@ -192,7 +157,7 @@ int verification_handle_initialize(
 
 		goto on_error;
 	}
-	( *verification_handle )->stored_sha256_hash_string = system_string_allocate(
+	( *verification_handle )->stored_sha256_hash_string = narrow_string_allocate(
 							       65 );
 
 	if( ( *verification_handle )->stored_sha256_hash_string == NULL )
@@ -207,7 +172,6 @@ int verification_handle_initialize(
 		goto on_error;
 	}
 	( *verification_handle )->input_format             = VERIFICATION_HANDLE_INPUT_FORMAT_RAW;
-	( *verification_handle )->calculate_md5            = calculate_md5;
 	( *verification_handle )->use_data_chunk_functions = use_data_chunk_functions;
 	( *verification_handle )->header_codepage          = LIBEWF_CODEPAGE_ASCII;
 	( *verification_handle )->process_buffer_size      = EWFCOMMON_PROCESS_BUFFER_SIZE;
@@ -226,20 +190,10 @@ on_error:
 			memory_free(
 			 ( *verification_handle )->stored_sha1_hash_string );
 		}
-		if( ( *verification_handle )->calculated_sha1_hash_string != NULL )
-		{
-			memory_free(
-			 ( *verification_handle )->calculated_sha1_hash_string );
-		}
 		if( ( *verification_handle )->stored_md5_hash_string != NULL )
 		{
 			memory_free(
 			 ( *verification_handle )->stored_md5_hash_string );
-		}
-		if( ( *verification_handle )->calculated_md5_hash_string != NULL )
-		{
-			memory_free(
-			 ( *verification_handle )->calculated_md5_hash_string );
 		}
 		if( ( *verification_handle )->input_handle != NULL )
 		{
@@ -604,6 +558,20 @@ int verification_handle_open_input(
 		}
 		libewf_filenames = NULL;
 	}
+	if( libewf_handle_get_format(
+	     verification_handle->input_handle,
+	     &( verification_handle->format ),
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "%s: unable to retrieve format.",
+		 function );
+
+		goto on_error;
+	}
 	if( libewf_handle_get_chunk_size(
 	     verification_handle->input_handle,
 	     &( verification_handle->chunk_size ),
@@ -654,7 +622,7 @@ on_error:
 }
 
 /* Closes the verification handle
- * Returns the 0 if succesful or -1 on error
+ * Returns the 0 if successful or -1 on error
  */
 int verification_handle_close(
      verification_handle_t *verification_handle,
@@ -708,6 +676,18 @@ int verification_handle_initialize_integrity_hash(
 		 function );
 
 		return( -1 );
+	}
+	if( verification_handle->digest_types_set == 0 )
+	{
+		verification_handle->calculate_md5    = verification_handle->stored_md5_hash_available;
+		verification_handle->calculate_sha1   = verification_handle->stored_sha1_hash_available;
+		verification_handle->calculate_sha256 = verification_handle->stored_sha256_hash_available;
+	}
+	if( ( verification_handle->calculate_md5 == 0 )
+	 && ( verification_handle->calculate_sha1 == 0 )
+	 && ( verification_handle->calculate_sha256 == 0 ) )
+	{
+		verification_handle->calculate_md5 = 1;
 	}
 	if( verification_handle->calculate_md5 != 0 )
 	{
@@ -906,16 +886,24 @@ int verification_handle_finalize_integrity_hash(
 	}
 	if( verification_handle->calculate_md5 != 0 )
 	{
+		if( verification_handle->calculated_md5_hash_string != NULL )
+		{
+			memory_free(
+			 verification_handle->calculated_md5_hash_string );
+		}
+		verification_handle->calculated_md5_hash_string = narrow_string_allocate(
+		                                                   33 );
+
 		if( verification_handle->calculated_md5_hash_string == NULL )
 		{
 			libcerror_error_set(
 			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid verification handle - missing calculated MD5 hash string.",
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+			 "%s: unable to create calculated MD5 digest hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_md5_finalize(
 		     verification_handle->md5_context,
@@ -930,7 +918,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to finalize MD5 hash.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_md5_free(
 		     &( verification_handle->md5_context ),
@@ -943,7 +931,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to free MD5 context.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( digest_hash_copy_to_string(
 		     calculated_md5_hash,
@@ -959,21 +947,29 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to set calculated MD5 hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 	}
 	if( verification_handle->calculate_sha1 != 0 )
 	{
+		if( verification_handle->calculated_sha1_hash_string != NULL )
+		{
+			memory_free(
+			 verification_handle->calculated_sha1_hash_string );
+		}
+		verification_handle->calculated_sha1_hash_string = narrow_string_allocate(
+		                                                    41 );
+
 		if( verification_handle->calculated_sha1_hash_string == NULL )
 		{
 			libcerror_error_set(
 			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid verification handle - missing calculated SHA1 hash string.",
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+			 "%s: unable to create calculated SHA1 digest hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_sha1_finalize(
 		     verification_handle->sha1_context,
@@ -988,7 +984,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to finalize SHA1 hash.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_sha1_free(
 		     &( verification_handle->sha1_context ),
@@ -1001,7 +997,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to free SHA1 context.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( digest_hash_copy_to_string(
 		     calculated_sha1_hash,
@@ -1017,21 +1013,29 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to create calculated SHA1 hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 	}
 	if( verification_handle->calculate_sha256 != 0 )
 	{
+		if( verification_handle->calculated_sha256_hash_string != NULL )
+		{
+			memory_free(
+			 verification_handle->calculated_sha256_hash_string );
+		}
+		verification_handle->calculated_sha256_hash_string = narrow_string_allocate(
+		                                                      65 );
+
 		if( verification_handle->calculated_sha256_hash_string == NULL )
 		{
 			libcerror_error_set(
 			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid verification handle - missing calculated SHA256 hash string.",
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+			 "%s: unable to create calculated SHA256 digest hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_sha256_finalize(
 		     verification_handle->sha256_context,
@@ -1046,7 +1050,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to finalize SHA256 hash.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libhmac_sha256_free(
 		     &( verification_handle->sha256_context ),
@@ -1059,7 +1063,7 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to free SHA256 context.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( digest_hash_copy_to_string(
 		     calculated_sha256_hash,
@@ -1075,10 +1079,34 @@ int verification_handle_finalize_integrity_hash(
 			 "%s: unable to create calculated SHA256 hash string.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 	}
 	return( 1 );
+
+on_error:
+	if( verification_handle->calculated_sha256_hash_string != NULL )
+	{
+		memory_free(
+		 verification_handle->calculated_sha256_hash_string );
+
+		verification_handle->calculated_sha256_hash_string = NULL;
+	}
+	if( verification_handle->calculated_sha1_hash_string != NULL )
+	{
+		memory_free(
+		 verification_handle->calculated_sha1_hash_string );
+
+		verification_handle->calculated_sha1_hash_string = NULL;
+	}
+	if( verification_handle->calculated_md5_hash_string != NULL )
+	{
+		memory_free(
+		 verification_handle->calculated_md5_hash_string );
+
+		verification_handle->calculated_md5_hash_string = NULL;
+	}
+	return( -1 );
 }
 
 #if defined( HAVE_MULTI_THREAD_SUPPORT )
@@ -1126,8 +1154,6 @@ int verification_handle_process_storage_media_buffer_callback(
 #endif
 		libcerror_error_free(
 		 &error );
-
-		process_count = verification_handle->chunk_size;
 
 		storage_media_buffer->is_corrupted = 1;
 	}
@@ -1202,7 +1228,7 @@ int verification_handle_output_storage_media_buffer_callback(
 	libcdata_list_element_t *next_element = NULL;
         libcerror_error_t *error              = NULL;
 	uint8_t *data                         = NULL;
-        static char *function                 = "verification_handle_process_storage_media_buffer_callback";
+        static char *function                 = "verification_handle_output_storage_media_buffer_callback";
 	size_t data_size                      = 0;
 	int result                            = 0;
 
@@ -1215,7 +1241,7 @@ int verification_handle_output_storage_media_buffer_callback(
 		 "%s: invalid verification handle.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( storage_media_buffer == NULL )
 	{
@@ -1226,7 +1252,7 @@ int verification_handle_output_storage_media_buffer_callback(
 		 "%s: invalid storage media buffer.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( verification_handle->abort != 0 )
 	{
@@ -1442,20 +1468,23 @@ int verification_handle_output_storage_media_buffer_callback(
 		}
 		storage_media_buffer = NULL;
 
-		if( process_status_update(
-		     verification_handle->process_status,
-		     verification_handle->last_offset_hashed,
-		     verification_handle->media_size,
-		     &error ) != 1 )
+		if( verification_handle->process_status != NULL )
 		{
-			libcerror_error_set(
-			 &error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-			 "%s: unable to update process status.",
-			 function );
+			if( process_status_update(
+			     verification_handle->process_status,
+			     verification_handle->last_offset_hashed,
+			     verification_handle->media_size,
+			     &error ) != 1 )
+			{
+				libcerror_error_set(
+				 &error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+				 "%s: unable to update process status.",
+				 function );
 
-			goto on_error;
+				goto on_error;
+			}
 		}
 	}
 	return( 1 );
@@ -1654,12 +1683,15 @@ int verification_handle_verify_input(
 	uint32_t number_of_checksum_errors           = 0;
 	uint8_t storage_media_buffer_mode            = 0;
 	int is_corrupted                             = 0;
-	int maximum_number_of_queued_items           = 0;
 	int md5_hash_compare                         = 0;
 	int result                                   = 0;
 	int sha1_hash_compare                        = 0;
 	int sha256_hash_compare                      = 0;
 	int status                                   = PROCESS_STATUS_COMPLETED;
+
+#if defined( HAVE_MULTI_THREAD_SUPPORT )
+	int maximum_number_of_queued_items           = 0;
+#endif
 
 	if( verification_handle == NULL )
 	{
@@ -1736,6 +1768,14 @@ int verification_handle_verify_input(
 	{
 		process_buffer_size       = verification_handle->chunk_size;
 		storage_media_buffer_mode = STORAGE_MEDIA_BUFFER_MODE_CHUNK_DATA;
+
+		if( ( verification_handle->format == LIBEWF_FORMAT_SMART )
+		 || ( verification_handle->format == LIBEWF_FORMAT_FTK_IMAGER ) )
+		{
+			/* In EWF-S01 (SMART) the size of a stored chunk can be larger than the chunk size
+			 */
+			process_buffer_size *= 2;
+		}
 	}
 	else
 	{
@@ -1823,6 +1863,22 @@ int verification_handle_verify_input(
 	}
 #endif /* defined( HAVE_MULTI_THREAD_SUPPORT ) */
 
+	/* Get the integrity hashes from the input first to determine
+	 * which digest (hash) types are used.
+	 */
+	if( verification_handle_get_integrity_hash_from_input(
+	     verification_handle,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+		 "%s: unable to retrieve integrity hash(es) from input.",
+		 function );
+
+		goto on_error;
+	}
 	if( verification_handle_initialize_integrity_hash(
 	     verification_handle,
 	     error ) != 1 )
@@ -2201,19 +2257,6 @@ int verification_handle_verify_input(
 
 		goto on_error;
 	}
-	if( verification_handle_get_integrity_hash_from_input(
-	     verification_handle,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to retrieve integrity hash(es) from input.",
-		 function );
-
-		goto on_error;
-	}
 	if( verification_handle->abort != 0 )
 	{
 		status = PROCESS_STATUS_ABORTED;
@@ -2248,10 +2291,12 @@ int verification_handle_verify_input(
 	}
 	if( verification_handle->abort == 0 )
 	{
-		fprintf(
-		 verification_handle->notify_stream,
-		 "\n" );
-
+		if( print_status_information != 0 )
+		{
+			fprintf(
+			 verification_handle->notify_stream,
+			 "\n" );
+		}
 		if( verification_handle_checksum_errors_fprint(
 		     verification_handle,
 		     verification_handle->notify_stream,
@@ -2376,7 +2421,7 @@ int verification_handle_verify_input(
 	if( ( verification_handle->calculate_md5 != 0 )
 	 && ( verification_handle->stored_md5_hash_available != 0 ) )
 	{
-		md5_hash_compare = system_string_compare(
+		md5_hash_compare = narrow_string_compare(
 		                    verification_handle->stored_md5_hash_string,
 		                    verification_handle->calculated_md5_hash_string,
 		                    33 );
@@ -2384,7 +2429,7 @@ int verification_handle_verify_input(
 	if( ( verification_handle->calculate_sha1 != 0 )
 	 && ( verification_handle->stored_sha1_hash_available != 0 ) )
 	{
-		sha1_hash_compare = system_string_compare(
+		sha1_hash_compare = narrow_string_compare(
 		                     verification_handle->stored_sha1_hash_string,
 		                     verification_handle->calculated_sha1_hash_string,
 		                     41 );
@@ -2392,7 +2437,7 @@ int verification_handle_verify_input(
 	if( ( verification_handle->calculate_sha256 != 0 )
 	 && ( verification_handle->stored_sha256_hash_available != 0 ) )
 	{
-		sha256_hash_compare = system_string_compare(
+		sha256_hash_compare = narrow_string_compare(
 		                       verification_handle->stored_sha256_hash_string,
 		                       verification_handle->calculated_sha256_hash_string,
 		                       65 );
@@ -2855,6 +2900,7 @@ int verification_handle_verify_file_entry(
 
 			goto on_error;
 		}
+/* TODO determine digest (hash) types */
 		if( verification_handle_initialize_integrity_hash(
 		     verification_handle,
 		     error ) != 1 )
@@ -3031,7 +3077,7 @@ int verification_handle_verify_file_entry(
 			if( ( verification_handle->calculate_md5 != 0 )
 			 && ( verification_handle->stored_md5_hash_available != 0 ) )
 			{
-				md5_hash_compare = system_string_compare(
+				md5_hash_compare = narrow_string_compare(
 						    verification_handle->stored_md5_hash_string,
 						    verification_handle->calculated_md5_hash_string,
 						    33 );
@@ -3039,7 +3085,7 @@ int verification_handle_verify_file_entry(
 			if( ( verification_handle->calculate_sha1 != 0 )
 			 && ( verification_handle->stored_sha1_hash_available != 0 ) )
 			{
-				sha1_hash_compare = system_string_compare(
+				sha1_hash_compare = narrow_string_compare(
 						     verification_handle->stored_sha1_hash_string,
 						     verification_handle->calculated_sha1_hash_string,
 						     41 );
@@ -3047,7 +3093,7 @@ int verification_handle_verify_file_entry(
 			if( ( verification_handle->calculate_sha256 != 0 )
 			 && ( verification_handle->stored_sha256_hash_available != 0 ) )
 			{
-				sha256_hash_compare = system_string_compare(
+				sha256_hash_compare = narrow_string_compare(
 						       verification_handle->stored_sha256_hash_string,
 						       verification_handle->calculated_sha256_hash_string,
 						       65 );
@@ -3312,7 +3358,7 @@ int verification_handle_get_integrity_hash_from_input(
 
 		return( -1 );
 	}
-	verification_handle->stored_md5_hash_available = result;
+	verification_handle->stored_md5_hash_available = (uint8_t) result;
 
 	if( digest_hash_copy_to_string(
 	     md5_hash,
@@ -3330,23 +3376,14 @@ int verification_handle_get_integrity_hash_from_input(
 		return( -1 );
 	}
 #else
-#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libewf_handle_get_utf16_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "MD5",
-		  3,
-		  (uint16_t *) verification_handle->stored_md5_hash_string,
-		  33,
-		  error );
-#else
 	result = libewf_handle_get_utf8_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "MD5",
-		  3,
-		  (uint8_t *) verification_handle->stored_md5_hash_string,
-		  33,
-		  error );
-#endif
+	          verification_handle->input_handle,
+	          (uint8_t *) "MD5",
+	          3,
+	          (uint8_t *) verification_handle->stored_md5_hash_string,
+	          33,
+	          error );
+
 	if( result == -1 )
 	{
 		libcerror_error_set(
@@ -3358,27 +3395,18 @@ int verification_handle_get_integrity_hash_from_input(
 
 		return( -1 );
 	}
-	verification_handle->stored_md5_hash_available = result;
+	verification_handle->stored_md5_hash_available = (uint8_t) result;
 
 #endif /* defined( USE_LIBEWF_GET_MD5_HASH ) */
 
-#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libewf_handle_get_utf16_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "SHA1",
-		  4,
-		  (uint16_t *) verification_handle->stored_sha1_hash_string,
-		  41,
-		  error );
-#else
 	result = libewf_handle_get_utf8_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "SHA1",
-		  4,
-		  (uint8_t *) verification_handle->stored_sha1_hash_string,
-		  41,
-		  error );
-#endif
+	          verification_handle->input_handle,
+	          (uint8_t *) "SHA1",
+	          4,
+	          (uint8_t *) verification_handle->stored_sha1_hash_string,
+	          41,
+	          error );
+
 	if( result == -1 )
 	{
 		libcerror_error_set(
@@ -3390,25 +3418,16 @@ int verification_handle_get_integrity_hash_from_input(
 
 		return( -1 );
 	}
-	verification_handle->stored_sha1_hash_available = result;
+	verification_handle->stored_sha1_hash_available = (uint8_t) result;
 
-#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libewf_handle_get_utf16_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "SHA256",
-		  6,
-		  (uint16_t *) verification_handle->stored_sha256_hash_string,
-		  65,
-		  error );
-#else
 	result = libewf_handle_get_utf8_hash_value(
-		  verification_handle->input_handle,
-		  (uint8_t *) "SHA256",
-		  6,
-		  (uint8_t *) verification_handle->stored_sha256_hash_string,
-		  65,
-		  error );
-#endif
+	          verification_handle->input_handle,
+	          (uint8_t *) "SHA256",
+	          6,
+	          (uint8_t *) verification_handle->stored_sha256_hash_string,
+	          65,
+	          error );
+
 	if( result == -1 )
 	{
 		libcerror_error_set(
@@ -3420,7 +3439,7 @@ int verification_handle_get_integrity_hash_from_input(
 
 		return( -1 );
 	}
-	verification_handle->stored_sha256_hash_available = result;
+	verification_handle->stored_sha256_hash_available = (uint8_t) result;
 
 	return( 1 );
 }
@@ -3458,19 +3477,12 @@ int verification_handle_get_integrity_hash_from_file_entry(
 
 		return( -1 );
 	}
-#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
-	result = libewf_file_entry_get_utf16_hash_value_md5(
-		  file_entry,
-		  (uint16_t *) verification_handle->stored_md5_hash_string,
-		  33,
-		  error );
-#else
 	result = libewf_file_entry_get_utf8_hash_value_md5(
-		  file_entry,
-		  (uint8_t *) verification_handle->stored_md5_hash_string,
-		  33,
-		  error );
-#endif
+	          file_entry,
+	          (uint8_t *) verification_handle->stored_md5_hash_string,
+	          33,
+	          error );
+
 	if( result == -1 )
 	{
 		libcerror_error_set(
@@ -3482,10 +3494,8 @@ int verification_handle_get_integrity_hash_from_file_entry(
 
 		return( -1 );
 	}
-	verification_handle->stored_md5_hash_available = result;
-
-	verification_handle->stored_sha1_hash_available = 0;
-
+	verification_handle->stored_md5_hash_available    = (uint8_t) result;
+	verification_handle->stored_sha1_hash_available   = 0;
 	verification_handle->stored_sha256_hash_available = 0;
 
 	return( 1 );
@@ -3685,9 +3695,6 @@ int verification_handle_set_number_of_threads(
 
 		return( -1 );
 	}
-	string_length = system_string_length(
-	                 string );
-
 	if( string[ 0 ] != (system_character_t) '-' )
 	{
 		string_length = system_string_length(
@@ -3722,18 +3729,19 @@ int verification_handle_set_number_of_threads(
 	return( result );
 }
 
-/* Sets the additional digest types
+/* Sets the digest (hash) types
  * Returns 1 if successful or -1 on error
  */
-int verification_handle_set_additional_digest_types(
+int verification_handle_set_digest_types(
      verification_handle_t *verification_handle,
      const system_character_t *string,
      libcerror_error_t **error )
 {
 	system_character_t *string_segment               = NULL;
-	static char *function                            = "verification_handle_set_additional_digest_types";
+	static char *function                            = "verification_handle_set_digest_types";
 	size_t string_length                             = 0;
 	size_t string_segment_size                       = 0;
+	uint8_t calculate_md5                            = 0;
 	uint8_t calculate_sha1                           = 0;
 	uint8_t calculate_sha256                         = 0;
 	int number_of_segments                           = 0;
@@ -3848,7 +3856,24 @@ int verification_handle_set_additional_digest_types(
 
 			goto on_error;
 		}
-		if( string_segment_size == 5 )
+		if( string_segment_size == 4 )
+		{
+			if( system_string_compare(
+			     string_segment,
+			     _SYSTEM_STRING( "md5" ),
+			     3 ) == 0 )
+			{
+				calculate_md5 = 1;
+			}
+			else if( system_string_compare(
+			          string_segment,
+			          _SYSTEM_STRING( "MD5" ),
+			          3 ) == 0 )
+			{
+				calculate_md5 = 1;
+			}
+		}
+		else if( string_segment_size == 5 )
 		{
 			if( system_string_compare(
 			     string_segment,
@@ -3945,42 +3970,19 @@ int verification_handle_set_additional_digest_types(
 			}
 		}
 	}
+	if( ( calculate_md5 != 0 )
+	 && ( verification_handle->calculate_md5 == 0 ) )
+	{
+		verification_handle->calculate_md5 = 1;
+	}
 	if( ( calculate_sha1 != 0 )
 	 && ( verification_handle->calculate_sha1 == 0 ) )
 	{
-		verification_handle->calculated_sha1_hash_string = system_string_allocate(
-		                                                    41 );
-
-		if( verification_handle->calculated_sha1_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-			 "%s: unable to create calculated SHA1 digest hash string.",
-			 function );
-
-			goto on_error;
-		}
 		verification_handle->calculate_sha1 = 1;
 	}
 	if( ( calculate_sha256 != 0 )
 	 && ( verification_handle->calculate_sha256 == 0 ) )
 	{
-		verification_handle->calculated_sha256_hash_string = system_string_allocate(
-		                                                      65 );
-
-		if( verification_handle->calculated_sha256_hash_string == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-			 "%s: unable to create calculated SHA256 digest hash string.",
-			 function );
-
-			goto on_error;
-		}
 		verification_handle->calculate_sha256 = 1;
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -4002,6 +4004,8 @@ int verification_handle_set_additional_digest_types(
 
 		goto on_error;
 	}
+	verification_handle->digest_types_set = 1;
+
 	return( result );
 
 on_error:
@@ -4165,12 +4169,12 @@ int verification_handle_hash_values_fprint(
 		{
 			fprintf(
 			 stream,
-			 "MD5 hash stored in file:\t\t%" PRIs_SYSTEM "\n",
+			 "MD5 hash stored in file:\t\t%s\n",
 			 verification_handle->stored_md5_hash_string );
 		}
 		fprintf(
 		 stream,
-		 "MD5 hash calculated over data:\t\t%" PRIs_SYSTEM "\n",
+		 "MD5 hash calculated over data:\t\t%s\n",
 		 verification_handle->calculated_md5_hash_string );
 	}
 	if( verification_handle->calculate_sha1 != 0 )
@@ -4185,12 +4189,12 @@ int verification_handle_hash_values_fprint(
 		{
 			fprintf(
 			 stream,
-			 "SHA1 hash stored in file:\t\t%" PRIs_SYSTEM "\n",
+			 "SHA1 hash stored in file:\t\t%s\n",
 			 verification_handle->stored_sha1_hash_string );
 		}
 		fprintf(
 		 stream,
-		 "SHA1 hash calculated over data:\t\t%" PRIs_SYSTEM "\n",
+		 "SHA1 hash calculated over data:\t\t%s\n",
 		 verification_handle->calculated_sha1_hash_string );
 	}
 	if( verification_handle->calculate_sha256 != 0 )
@@ -4205,12 +4209,12 @@ int verification_handle_hash_values_fprint(
 		{
 			fprintf(
 			 stream,
-			 "SHA256 hash stored in file:\t\t%" PRIs_SYSTEM "\n",
+			 "SHA256 hash stored in file:\t\t%s\n",
 			 verification_handle->stored_sha256_hash_string );
 		}
 		fprintf(
 		 stream,
-		 "SHA256 hash calculated over data:\t%" PRIs_SYSTEM "\n",
+		 "SHA256 hash calculated over data:\t%s\n",
 		 verification_handle->calculated_sha256_hash_string );
 	}
 	return( 1 );

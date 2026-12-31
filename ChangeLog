@@ -1,4 +1,8 @@
 TODO
+* change ltree to read directory entries on demand
+* calculate the MD5 while incremental ltree read, use line reader instead?
+* ewfinfo -H complete bodyfile support
+
 * info_handle: move dfxml functions to seperate file
 * clean up libewf_chunk_group_correct_v1
 
@@ -20,15 +24,12 @@ TODO
 * move use of libfvalue_table_get_value_by_identifier out of header_values and hash_values
 * refactor libewf_hash_sections_set_digest_from_hash_values move into hash_values?
 
-* is libewf_huffman_tree.[ch] still used ? remove ?
 * change single files tree to B-tree
 * access control entry / permission group add get_owner and get_group functions
 * file entry add 0 if not set support for values
 * file entry get permission group from single files
 
 * ewftools ignore name of root - check ewfmount / ewfverify
-* ewfinfo sanitize special characters in file names?
-* ewfinfo -H complete bodyfile support
 
 * be able to handle large chunk tables for version 2
   - move chunk list access into chunk group
